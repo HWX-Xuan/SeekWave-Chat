@@ -1,0 +1,34 @@
+{
+  "name": "seekwave-chat",
+  "version": "0.1.0",
+  "description": "SeekWave Chat · DeepSeek 移动对话与交互式回答",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/core.test.js",
+    "preview": "node serve.mjs",
+    "smoke": "node test/ui.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@changfenhuang/dsh-genui": "0.18.0",
+    "@floating-ui/react": "0.27.20",
+    "fflate": "0.8.2",
+    "katex": "0.16.47",
+    "lucide-react": "0.468.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-markdown": "10.1.0",
+    "rehype-katex": "7.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "twitter-text": "3.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0",
+    "prettier": "3.10.2"
+  },
+  "type": "module"
+}

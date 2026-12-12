@@ -1,6 +1,6 @@
 {
   "name": "seekwave-chat",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "SeekWave Chat · DeepSeek 移动对话与交互式回答",
   "scripts": {
     "build": "node build.mjs",

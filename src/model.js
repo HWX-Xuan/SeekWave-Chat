@@ -29,30 +29,91 @@ export function effortFor(x) {
   if (!x) return 'none'
   return ['none', 'low', 'medium', 'high', 'max'][Math.min(4, Math.max(1, Math.round(+x * 4)))]
 }
-const natural = guide.replace(
-  /解释抽象概念.*?以下为/,
-  '通常只用 Markdown 正常对话。只有用户明确要可操作的东西，或调整参数、可视化、答题显著比纯文字更有用时，才用一个交互卡片。不要主动测验、制作追问按钮、复用上轮的卡片或把普通解释转成组件。卡片用单独的 ```dsh-ui 围栏，内容仅合法 JSON，另起一行 ``` 结束。以下为',
-)
-export function instruction(text, frequency) {
-  if (frequency === 'off') return '仅用普通 Markdown 正文回答，不要输出 dsh-ui 或交互组件。'
+const plain = '自然直接地用 Markdown 回答，数学用 $ 或 $$。本轮只用文字，不输出 dsh-ui、按钮或卡片。'
+const brief =
+  '直接回答。只有可操作示意图明显比文字更易理解时，才附一个 ```dsh-ui 围栏，JSON 为 {"items":[{"type":"svg","code":"<svg>...</svg>"}]}。'
+const policy =
+  '先直接回应问题。默默判断读者具体能动手验证什么、减少什么操作。如果只有装饰效果就用文字。除非用户明确要求，最多一个紧凑的交互，放在相关解释旁，不重复正文、不加结尾按钮、不要求点击才能看到答案。数学用 $ 或 $$。组件单独放在 ```dsh-ui 围栏，内容是合法 JSON，禁止脚本和外链。'
+const examples = guide.split('\n').filter((line) => line.startsWith('{'))
+const samples = (...types) =>
+  examples.filter((line) => types.some((t) => line.includes('"type":"' + t + '"'))).join('\n')
+const explicit =
+  /交互|互动演示|并排|横排|选项卡|图文表格|时间线|进度条|三视图|示意图|三维|3d|模型图|画出|绘制|画[一张个幅下]*图|坐标系|可视化|滑[杆块]|拖动|计算器|动态演示|测验|练习题|选择题|出[几一二三两四五十0-9道个练习选择测试填空计算]{0,6}题|考考我|配对游戏|做.{0,5}卡片|interactive|\b(plot|quiz|calculator|visuali[sz]e|chart)\b/i
+const textOnly =
+  /不要.{0,6}(?:图|交互|卡片|测验)|不用.{0,4}(?:图|卡片|交互)|纯文[本字]|只[要用给说].{0,3}(?:文字|答案|结论|结果|代码)|不需要卡片|text only|no (cards|widgets)|just the answer/i
+const learning =
+  /复习|备考|自测|教学|学习|入门|教我|带我学|练习|学会|巩固|讲透|学不懂|\b(study|learn|teach me|help me review|practice)\b/i
+const spatial =
+  /几何|力学|矩阵|线性代数|投影|空间|剖切|受力|发动机|透视|向量|linear algebra|matrix|vector/i
+const varies =
+  /调节|参数|改成|改变|翻倍|变化|伸缩|函数|曲线|微积分|动态|不同.{0,6}(?:影响|差异)|如何影响|关系图|what if/i
+const decision =
+  /对比|比较|权衡|选哪|预算|选购|方案|规划|行程|清单|分配|倒计时|compare|budget|itinerary/i
+export function instruction(text, frequency, prior = []) {
+  if (frequency === 'off') return plain
   if (frequency === 'high' || frequency === true) return guide
   if (!frequency) return ''
+  const s = text.trim().slice(0, 900)
   if (
-    /复习|备考|教学|学习|课程|线性代数|矩阵|微积分|几何|力学|教我|带我学|练习|study|review|teach me/i.test(
-      text,
+    textOnly.test(s) ||
+    /^(?:什么是|解释一下|介绍一下|如何实现).{0,6}(?:交互|卡片|选项卡|进度条|图表)|翻译|写.{0,4}代码|代码实现|一句话/.test(
+      s,
     )
   )
-    return (
-      natural +
-      '\n本轮是学习任务。简短讲解后主动给一个紧扣知识点的可操作卡片，例如矩阵小测、几何图或滑杆实验，再总结。'
+    return plain
+  const recent = prior
+    .filter((m) => m.role === 'assistant')
+    .slice(-2)
+    .reverse()
+  const cards = recent.map((m) => /^\s*```(?:json\s+)?dsh-ui/m.test(m.content))
+  const repeat =
+    cards[0] && /再来|下一题|换一题|再出|再做|换一张|接着练|another one|next question/i.test(s)
+  if (repeat || explicit.test(s))
+    return guide.replace(
+      /解释抽象概念.*?以下为/,
+      '按用户需要制作与本轮直接相关的交互。默认仅一个卡片，不加追问按钮，除非用户要求更多。使用单独的 ```dsh-ui 围栏，仅合法 JSON。以下为',
     )
   if (
-    /并排|横排|选项卡|图文|时间线|进度条|剖切|受力|交互|试验|实验|示意图|三视图|三维|3d|模型图|画出|绘制|画[一张个幅下]*图|坐标系|曲线|图表|可视化|滑[杆块]|计算器|动态演示|测验|练习题|选择题|出[几一道]+题|配对游戏|interactive|plot|quiz|calculator|visuali[sz]e|chart/i.test(
-      text,
+    !s ||
+    /一句话|简单说|简短|简要|翻译|润色|改写|写一|源码|代码|报错|调试|定义是|什么意思|是什么意思|等于几|等于多少|多少钱|几点|天气|实时|新闻|摘要|总结一下|in one (sentence|line)|translate|rewrite|briefly/i.test(
+      s,
+    ) ||
+    /^(你好|嗨|hello|hi|谢谢|好的?|嗯|明白了|继续|为什么|再解释一下|知道了|ok|thanks)[啊哦呀!！。，?？\s]*$/i.test(
+      s,
     )
   )
-    return natural
-  return '用清晰自然的 Markdown 回答。默认纯文本，不主动插入卡片、测验、按钮或 dsh-ui 代码。'
+    return plain
+  const learn = learning.test(s)
+  const changing = varies.test(s)
+  // Keep follow-ups quiet unless the task itself has changed.
+  if (cards.some(Boolean) && !learn && !changing && !decision.test(s)) return plain
+  const cooldown = cards.some(Boolean)
+    ? '最近已展示交互。若只是解答、追问或同一例子的延续，只用文字。只有新任务确实需要不同操作时才再用。'
+    : ''
+  let goal, tools
+  if (learn) {
+    goal =
+      '本轮是学习任务。针对具体知识点，优先给一个可立即试验的小例子，例如用滑杆验证向量变换。无合适实验时才用一道有解析的自测。只问定义、材料整理或复习时间安排时不要强加小测。'
+    tools = samples('quiz', 'plot') + '\n' + guide.split('\n').find((l) => l.startsWith('多张图'))
+  } else if (changing || spatial.test(s)) {
+    goal = '若读者能通过旋转、调参或对照图形看懂关系，优先选择一种。只问单个事实或推导时用文字。'
+    tools =
+      samples('plot', 'slider', 'scene3d', 'svg') +
+      '\n' +
+      guide.split('\n').find((l) => l.startsWith('多张图'))
+  } else if (decision.test(s)) {
+    goal =
+      '只有读者能试算不同假设、筛选真实数据或逐项执行时才用组件。简单比较用 Markdown 表格，不编造分数、价格或进度。'
+    tools =
+      samples('slider', 'stat', 'timeline') + '\n可用 {"items":[{"type":"checkbox","label":"待办"}]}。'
+  } else {
+    if (s.length < 10) return brief
+    goal =
+      '默认纯文字。仅在读者需要自己试算、勾选执行、观察图形变化或按步骤探索时，选最有用的一种。普通问答、日常聊天、写作、翻译和检索不要出卡。'
+    tools =
+      samples('slider', 'tabs', 'svg') + '\n清单可用 {"items":[{"type":"checkbox","label":"待办"}]}。'
+  }
+  return [policy, goal, cooldown, tools].filter(Boolean).join('\n')
 }
 export function request(messages, thinking, interactive, search = 'off') {
   const out = []
@@ -77,7 +138,7 @@ export function request(messages, thinking, interactive, search = 'off') {
     })
   }
   while (out[0]?.role === 'assistant') out.shift()
-  let prompt = instruction(messages.at(-1)?.content || '', interactive)
+  let prompt = instruction(messages.at(-1)?.content || '', interactive, messages.slice(0, -1))
   if (search !== 'off')
     prompt +=
       '\n本轮可通过 DeepSeek 联网查找资料。今天是' +

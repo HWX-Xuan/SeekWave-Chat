@@ -38,6 +38,33 @@ test('partial nested component and multiple images', () => {
     3,
   )
 })
+test('natural cards consider intent, avoid repeated interruptions and respect opt-outs', () => {
+  const last = [{ role: 'assistant', content: '```dsh-ui\n{"items":[]}\n```' }]
+  for (const t of ['复习线性代数', '教我怎么用矩阵', '帮我练习导数'])
+    assert.match(instruction(t, 'natural'), /学习任务/)
+  for (const t of [
+    '一句话解释线性代数',
+    '不要用卡片，复习矩阵',
+    '你好',
+    '翻译这篇几何论文',
+    '今天的天气',
+    '只要答案',
+  ])
+    assert.doesNotMatch(instruction(t, 'natural'), /```/)
+  assert.match(instruction('每月预算如何分配', 'natural'), /试算/)
+  assert.match(instruction('系数翻倍会如何影响函数', 'natural'), /调参/)
+  assert.doesNotMatch(instruction('为什么这里是负数', 'natural', last), /```/)
+  assert.doesNotMatch(
+    instruction('这个例子还能再讲讲吗', 'natural', [...last, { role: 'assistant', content: '解释' }]),
+    /```/,
+  )
+  assert.match(instruction('再来一道', 'natural', last), /quiz/)
+  assert.match(instruction('给我画个图', 'natural', last), /plot/)
+  assert.doesNotMatch(
+    request([...last, { role: 'user', content: '接着说' }], 0, 'natural').messages[0].content,
+    /```/,
+  )
+})
 import assert from 'node:assert/strict'
 import { request, instruction, effortFor, delta } from '../src/model.js'
 import { repair } from '../src/repair.js'

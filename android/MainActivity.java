@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
     private TextToSpeech speech;
     private boolean ready;
     private String backup;
+    private byte[] sharePng;
+    private volatile boolean fetching;
     private ValueCallback<Uri[]> picker;
     private SharedPreferences prefs;
 
@@ -86,6 +88,7 @@ public class MainActivity extends Activity {
                 String accept=String.join(",",params.getAcceptTypes());
                 Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType(accept.contains("image/")?"image/*":"*/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
                 try{startActivityForResult(i,1);}catch(Exception e){picker=null;cb.onReceiveValue(null);toast("未找到文件选择器");}
                 return true;
             }
@@ -129,6 +132,31 @@ public class MainActivity extends Activity {
                 return prefs.edit().putString("key",key).putString("iv",Base64.encodeToString(c.getIV(),Base64.NO_WRAP)).commit();
             }catch(Exception e){return false;}
         }
+        @JavascriptInterface public void service(String id,String kind,String payload){
+            workers.execute(()->fetchService(id,kind,payload));
+        }
+        @JavascriptInterface public void share(String text){
+            runOnUiThread(()->{
+                try{startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),"分享对话"));}
+                catch(Exception e){toast("未找到可分享的应用");}
+            });
+        }
+        @JavascriptInterface public void saveImage(String value){
+            if(value.length()>22000000){toast("图片过长，请分组保存");return;}
+            try{byte[] bytes=Base64.decode(value,Base64.DEFAULT);
+                runOnUiThread(()->{
+                    sharePng=bytes;
+                    try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("image/png").putExtra(Intent.EXTRA_TITLE,"SeekWave-"+System.currentTimeMillis()+".png"),5);}
+                    catch(Exception e){sharePng=null;toast("无法保存图片");}
+                });
+            }catch(Exception e){toast("无法生成图片");}
+        }
+        @JavascriptInterface public synchronized void upgrade(String version,String digest){
+            if(fetching||!version.matches("[0-9]+\\.[0-9]+\\.[0-9]+")||!digest.matches("[a-fA-F0-9]{64}"))return;
+            fetching=true;
+            workers.execute(()->downloadUpdate(version,digest));
+        }
         @JavascriptInterface public void chat(String id,String payload){
             workers.execute(()->stream(id,payload));
         }
@@ -162,6 +190,83 @@ public class MainActivity extends Activity {
                 .setType("application/json").putExtra(Intent.EXTRA_TITLE,"SeekWave-"+System.currentTimeMillis()+".json"),3);}
             catch(Exception e){backup=null;toast("无法选择保存位置");}
         });}
+    }
+    private void fetchService(String id,String kind,String payload){
+        boolean updates="updates".equals(kind),search="search".equals(kind);
+        if(!updates&&!search&&!"balance".equals(kind))return;
+        String endpoint=updates?"https://api.github.com/repos/HWX-Xuan/SeekWave-Chat/releases?per_page=8":
+            "https://api.deepseek.com/"+(search?"v1/tools/search":"user/balance");
+        HttpURLConnection c=null;
+        try{
+            c=(HttpURLConnection)new URL(endpoint).openConnection();
+            calls.put(id,c);
+            c.setConnectTimeout(12000);c.setReadTimeout(30000);c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent","SeekWave-Android");
+            if(!updates)c.setRequestProperty("Authorization","Bearer "+readKey());
+            if(search){
+                c.setRequestProperty("Content-Type","application/json");
+                c.setDoOutput(true);
+                try(OutputStream o=c.getOutputStream()){o.write(payload.getBytes("UTF-8"));}
+            }
+            int code=c.getResponseCode();
+            if(code!=200){emit(id,"error",String.valueOf(code));return;}
+            try(InputStream in=c.getInputStream();ByteArrayOutputStream buf=new ByteArrayOutputStream()){
+                byte[] block=new byte[8192];int n;
+                while((n=in.read(block))!=-1){
+                    if(buf.size()+n>4000000)throw new IOException();
+                    buf.write(block,0,n);
+                }
+                emit(id,"result",buf.toString("UTF-8"));
+            }
+        }catch(Exception e){emit(id,"error","network");}
+        finally{calls.remove(id);if(c!=null)c.disconnect();}
+    }
+    private void downloadUpdate(String version,String digest){
+        HttpURLConnection c=null;
+        try{
+            String path="https://github.com/HWX-Xuan/SeekWave-Chat/releases/download/v"+version+"/SeekWave-Chat-v"+version+".apk";
+            c=(HttpURLConnection)new URL(path).openConnection();
+            c.setConnectTimeout(18000);c.setReadTimeout(45000);
+            if(c.getResponseCode()!=200)throw new IOException();
+            File apk=new File(getCacheDir(),"update.apk");
+            java.security.MessageDigest sha=java.security.MessageDigest.getInstance("SHA-256");
+            try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(apk)){
+                byte[] block=new byte[32768];int n,total=0;
+                while((n=in.read(block))!=-1){
+                    if((total+=n)>50000000)throw new IOException();
+                    sha.update(block,0,n);out.write(block,0,n);
+                }
+            }
+            if(!digest.equalsIgnoreCase(String.format(Locale.ROOT,"%064x",new java.math.BigInteger(1,sha.digest()))))throw new IOException();
+            android.content.pm.PackageManager pm=getPackageManager();
+            android.content.pm.PackageInfo info=pm.getPackageArchiveInfo(apk.getAbsolutePath(),android.content.pm.PackageManager.GET_SIGNATURES);
+            android.content.pm.PackageInfo mine=pm.getPackageInfo(getPackageName(),android.content.pm.PackageManager.GET_SIGNATURES);
+            if(info==null||!getPackageName().equals(info.packageName)||info.versionCode<=mine.versionCode||
+                    !version.equals(info.versionName)||!Arrays.equals(info.signatures,mine.signatures))throw new IOException();
+            runOnUiThread(()->{
+                try{
+                    Intent i=new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://app.liuguang.chat.updates/update.apk"),"application/vnd.android.package-archive");
+                    startActivity(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                }catch(Exception e){toast("请在 GitHub 发布页下载更新");}
+            });
+        }catch(Exception e){toast("更新下载或校验失败，请在设置中重试");}
+        finally{if(c!=null)c.disconnect();fetching=false;}
+    }
+    public static class UpdateFile extends ContentProvider {
+        public boolean onCreate(){return true;}
+        public String getType(Uri u){return "application/vnd.android.package-archive";}
+        public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
+        public int delete(Uri u,String s,String[] a){throw new UnsupportedOperationException();}
+        public int update(Uri u,ContentValues v,String s,String[] a){throw new UnsupportedOperationException();}
+        public android.database.Cursor query(Uri u,String[] projection,String s,String[] a,String sort){
+            android.database.MatrixCursor rows=new android.database.MatrixCursor(new String[]{"_display_name","_size"});
+            rows.addRow(new Object[]{"SeekWave.apk",new File(getContext().getCacheDir(),"update.apk").length()});
+            return rows;
+        }
+        public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException{
+            if(!"r".equals(mode)||!"/update.apk".equals(uri.getPath()))throw new FileNotFoundException();
+            return ParcelFileDescriptor.open(new File(getContext().getCacheDir(),"update.apk"),ParcelFileDescriptor.MODE_READ_ONLY);
+        }
     }
     private void stream(String id,String payload){
         HttpURLConnection c=null;
@@ -198,7 +303,15 @@ public class MainActivity extends Activity {
         boolean ok=result==RESULT_OK&&data!=null;
         if(code==1&&picker!=null){
             Uri uri=ok?data.getData():null;
-            picker.onReceiveValue(uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);
+            java.util.ArrayList<Uri> picks=new java.util.ArrayList<>();
+            android.content.ClipData list=ok?data.getClipData():null;
+            if(list!=null){
+                for(int k=0;k<list.getItemCount();k++){
+                    Uri item=list.getItemAt(k).getUri();
+                    if(item!=null&&"content".equals(item.getScheme()))picks.add(item);
+                }
+            }else if(uri!=null&&"content".equals(uri.getScheme()))picks.add(uri);
+            picker.onReceiveValue(picks.isEmpty()?null:picks.toArray(new Uri[0]));
             picker=null;
         }else if(code==2&&ok){
             ArrayList<String> res=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
@@ -211,6 +324,13 @@ public class MainActivity extends Activity {
                 emit("","photo","data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP));
                 toast("已添加拍照预览，细节识别建议从相册选原图");
             }else toast("未收到照片，请从相册选择");
+        }else if(code==5){
+            byte[] png=sharePng;sharePng=null;
+            if(ok&&png!=null)workers.execute(()->{
+                try(OutputStream o=getContentResolver().openOutputStream(data.getData(),"wt")){
+                    o.write(png);toast("图片已保存");
+                }catch(Exception e){toast("图片保存失败");}
+            });
         }else if(code==3){
             String saved=backup;backup=null;
             if(ok&&saved!=null)workers.execute(()->{

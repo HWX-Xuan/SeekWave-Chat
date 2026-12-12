@@ -20,8 +20,23 @@ Invoke-Checked jar @('cf',"$tmp\app.jar",'-C',"$tmp\classes",'.')
 Invoke-Checked java @('-cp',"$bt\lib\d8.jar",'com.android.tools.r8.D8','--min-api','26','--lib',$jar,'--output',$tmp,"$tmp\app.jar")
 Invoke-Checked jar @('uf',"$tmp\base.apk",'-C',$tmp,'classes.dex')
 Invoke-Checked "$bt\zipalign.exe" @('-f','4',"$tmp\base.apk","$tmp\aligned.apk")
-if(!(Test-Path 'out\local.keystore')){
- Invoke-Checked keytool @('-genkeypair','-keystore','out\local.keystore','-storepass','android','-keypass','android','-alias','local','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=SeekWave Local Test')
+$config=Join-Path $PSScriptRoot 'signing.local'
+if(Test-Path -LiteralPath $config){
+ $dir=(Get-Content -LiteralPath $config -Raw).Trim()
+ $key=Join-Path $dir 'release.jks'
+ $secret=Get-Content -LiteralPath (Join-Path $dir 'password.dpapi') | ConvertTo-SecureString
+ $previous=$env:SEEKWAVE_STORE_PASS
+ try{
+  $env:SEEKWAVE_STORE_PASS=[Net.NetworkCredential]::new('',$secret).Password
+  Invoke-Checked java @('-jar',"$bt\lib\apksigner.jar",'sign','--ks',$key,'--ks-key-alias','release','--ks-pass','env:SEEKWAVE_STORE_PASS','--out','out\SeekWave.apk',"$tmp\aligned.apk")
+ }finally{
+  $env:SEEKWAVE_STORE_PASS=$previous
+  $secret.Dispose()
+ }
+}else{
+ if(!(Test-Path 'out\local.keystore')){
+  Invoke-Checked keytool @('-genkeypair','-keystore','out\local.keystore','-storepass','android','-keypass','android','-alias','local','-keyalg','RSA','-keysize','2048','-validity','10000','-dname','CN=SeekWave Local Test')
+ }
+ Invoke-Checked java @('-jar',"$bt\lib\apksigner.jar",'sign','--ks','out\local.keystore','--ks-pass','pass:android','--out','out\SeekWave.apk',"$tmp\aligned.apk")
 }
-Invoke-Checked java @('-jar',"$bt\lib\apksigner.jar",'sign','--ks','out\local.keystore','--ks-pass','pass:android','--out','out\SeekWave.apk',"$tmp\aligned.apk")
 Invoke-Checked java @('-jar',"$bt\lib\apksigner.jar",'verify','--verbose','out\SeekWave.apk')

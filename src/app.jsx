@@ -5,8 +5,10 @@ import {
   VolumeX,
   AudioLines,
   CirclePlus,
-  Atom,
-  PanelsTopLeft,
+  GitBranch,
+  Share2,
+  Wallet,
+  ArrowLeft,
   ArrowUp,
   ArrowDown,
   Square,
@@ -42,7 +44,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  ChevronDown,
   Info,
   StopCircle,
 } from 'lucide-react'
@@ -50,9 +51,15 @@ import { Answer, Photo } from './Cards'
 import { writeClipboard } from './primitives'
 import { fresh, openHistory, parseBackup, uniqueChats, save, uid } from './history'
 import { configured, saveKey, native, chat, compress, download, speak } from './transport'
+import { pics, replaceTurn, switchTurn, lookup } from './round'
+import { Thought, Bill, Cropper } from './Details'
 import { request } from './model'
 import { demos } from './demos'
+import { Modes, Usage, Sources, Toggle, Balance, useUpdates, version } from './Controls'
+import { Share } from './Share'
 import './style.css'
+import './mobile.css'
+import './next.css'
 
 const Logo = () => (
   <svg className="logo" viewBox="18 22 72 66" aria-label="SeekWave Chat">
@@ -109,9 +116,23 @@ function App() {
     [current, choose] = useState(fresh),
     [loaded, ready] = useState(false)
   const [input, type] = useState(''),
-    [image, picture] = useState(''),
-    [thinking, think] = usePref('thinking', false),
-    [gen, generate] = usePref('gen', true)
+    [image, picture] = useState([]),
+    [crop, setCrop] = useState(null),
+    [bill, showBill] = useState(null),
+    [loadingPhotos, loading] = useState(false),
+    [effort, setEffort] = usePref('effort', localStorage.thinking === 'true' ? 0.75 : 0),
+    [mode, setMode] = usePref('searchMode', 'off'),
+    [frequency, setFrequency] = usePref('frequency', localStorage.gen === 'false' ? 'off' : 'natural'),
+    [autoUpdate, setAutoUpdate] = usePref('autoUpdate', false),
+    [usage, setUsage] = usePref('usage', false)
+  const [menu, popup] = useState(''),
+    [editing, edit] = useState(null),
+    [sharing, share] = useState(null),
+    [settingsOpen, settingsActive] = useState(false)
+  const savedDraft = useRef(),
+    pressed = useRef(),
+    sheet = useRef(),
+    leaving = useRef(false)
   const [auto, read] = usePref('read', false),
     [theme, skin] = usePref('theme', '深色'),
     [size, resize] = usePref('size', 16)
@@ -146,13 +167,14 @@ function App() {
     notify(s)
     timer.current = setTimeout(() => notify(''), 2600)
   }, [])
+  const updates = useUpdates(autoUpdate, toast)
   window.notice = toast
   window.dictate = (text) => {
     show('')
     type((prev) => prev + text)
   }
   window.zoomImage = zoomImage
-  window.cameraPhoto = picture
+  window.cameraPhoto = (src) => picture((a) => (a.length < 600 ? [...a, src] : a))
   useEffect(() => {
     openHistory()
       .then((chats) => {
@@ -183,26 +205,90 @@ function App() {
     b.style.height = Math.min(145, b.scrollHeight) + 'px'
   }, [input, panel])
   function bottom() {
-    stick.current = true
     log.current.scrollTop = log.current.scrollHeight
     scrollMore(false)
   }
+  function updateArrow() {
+    const el = log.current
+    scrollMore(el.scrollHeight - el.clientHeight - el.scrollTop > 82)
+  }
   useLayoutEffect(() => {
-    if (current.demo) {
+    if (stick.current) {
       stick.current = false
-      log.current.scrollTop = 0
-      scrollMore(log.current.scrollHeight - log.current.clientHeight > 82)
-    } else if (stick.current) bottom()
+      if (current.demo) log.current.scrollTop = 0
+      else bottom()
+    }
+    updateArrow()
   }, [current, busy])
   useEffect(() => {
-    const observer = new ResizeObserver(() => {
-      if (stick.current) bottom()
-    })
+    const observer = new ResizeObserver(updateArrow)
     observer.observe(log.current)
     observer.observe(log.current.firstElementChild)
     return () => observer.disconnect()
   }, [])
+  function back() {
+    if (!settingsOpen) return close()
+    if (leaving.current) return
+    leaving.current = true
+    const page = sheet.current
+    const finish = () => {
+      if (panel === '设置') close()
+      else {
+        show('设置')
+        keyIn('')
+        reveal(false)
+        preview(null)
+      }
+      leaving.current = false
+    }
+    if (!page || matchMedia('(prefers-reduced-motion:reduce)').matches) return finish()
+    const anim = page.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }], {
+      duration: 225,
+      easing: 'cubic-bezier(.22,.75,.28,1)',
+      fill: 'forwards',
+    })
+    anim.onfinish = finish
+  }
+  function cancelEdit() {
+    type(savedDraft.current?.text || '')
+    picture(savedDraft.current?.image || [])
+    edit(null)
+  }
+  function beginEdit(m) {
+    if (busy) return toast('请先停止生成')
+    notify('')
+    if (!editing) savedDraft.current = { text: input, image }
+    edit(m)
+    type(m.content)
+    picture(pics(m))
+    box.current.focus()
+    requestAnimationFrame(() => box.current.setSelectionRange(m.content.length, m.content.length))
+  }
+  function changeVersion(i, k) {
+    if (busy) return toast('请先停止生成')
+    const c = { ...current, messages: switchTurn(messages, i, k) }
+    extend(Math.max(limit, c.messages.length - i + 2))
+    choose(c)
+    store(c)
+  }
+  function copiedPrefix(end) {
+    return messages.slice(0, end).map(({ versions, ...m }) => ({ ...m, id: uid() }))
+  }
+  function fork(m) {
+    if (busy) return toast('请先停止生成')
+    const c = {
+      ...fresh(),
+      title: '分支 · ' + current.title,
+      parent: current.id,
+      messages: copiedPrefix(messages.indexOf(m) + 1),
+    }
+    store(c)
+    navigate(c)
+    toast('已创建分支，原对话已保留')
+  }
   function close() {
+    settingsActive(false)
+    popup('')
     show('')
     keyIn('')
     reveal(false)
@@ -210,11 +296,15 @@ function App() {
     preview(null)
   }
   window.goBack = () => {
-    if (window.closePlot) window.closePlot()
+    if (crop !== null) setCrop(null)
+    else if (window.closeShare) window.closeShare()
+    else if (menu) popup('')
+    else if (window.closePlot) window.closePlot()
     else if (zoom) {
       zoomImage('')
       magnify(false)
-    } else if (panel) close()
+    } else if (panel) back()
+    else if (editing) cancelEdit()
     else if (drawer) slide(false)
     else return false
     return true
@@ -231,11 +321,14 @@ function App() {
     save([c]).catch(() => toast('保存失败，请检查手机剩余空间'))
   }
   function navigate(c) {
+    notify('')
     stop.current?.()
     speak('')
     choose(c)
+    edit(null)
+    share(null)
     type('')
-    picture('')
+    picture([])
     close()
     slide(false)
     search('')
@@ -246,7 +339,14 @@ function App() {
   function send(text = input, img = image, retry = false, confirmed = false) {
     if (!loaded || stop.current) return
     text = text.trim()
-    if (!text && !img) return
+    if (!text && !img.length) return
+    if (loadingPhotos) return toast('图片处理中，请稍候')
+    if (
+      img.length > 600 ||
+      img.reduce((n, s) => n + s.length + 90, 0) + new TextEncoder().encode(text).length >
+        47 * 1024 * 1024
+    )
+      return toast('本轮图片和文字过大，请分批发送')
     if (!hasKey && !confirmed) {
       type(text)
       picture(img)
@@ -254,14 +354,15 @@ function App() {
       show('连接 DeepSeek')
       return
     }
-    const before = retry ? messages.slice(0, -2) : messages
-    const user = { id: uid(), role: 'user', content: text, image: img || undefined }
-    const prior = [...before, user]
-    const answer = { id: uid(), role: 'assistant', content: '', reason: '' }
+    const anchor = editing || retry
+    const split = anchor ? messages.indexOf(anchor) : -1
+    const user = { id: uid(), role: 'user', content: text, images: img.length ? img : undefined }
+    const prior = split >= 0 ? replaceTurn(messages, split, user) : [...messages, user]
+    const answer = { id: uid(), role: 'assistant', content: '', reason: '', sentAt: Date.now() }
     const base = {
       ...current,
       demo: false,
-      title: before.length ? current.title : text.slice(0, 25) || '图片问答',
+      title: messages.length ? current.title : text.slice(0, 25) || '图片问答',
       time: Date.now(),
     }
     let frame = 0,
@@ -279,23 +380,37 @@ function App() {
     close()
     slide(false)
     type('')
-    picture('')
+    picture([])
     wait(true)
+    edit(null)
+    if (split >= 0) extend(30)
     stick.current = true
     box.current.blur()
     localStorage.last = base.id
     store({ ...base, messages: prior })
     flush()
     stop.current = chat(
-      request(prior, thinking, gen),
+      request(prior, effort, frequency, mode),
       (part) => {
-        answer.content += part.content
-        answer.reason += part.reason
+        answer.content += part.content || ''
+        answer.reason += part.reason || ''
+        if (part.searchCount) answer.searchCount = part.searchCount
+        if (answer.reason && !answer.elapsed && answer.content)
+          answer.elapsed = Math.max(1, Math.round((Date.now() - answer.sentAt) / 1000))
+        if (part.usage) answer.usage = part.usage
+        if (part.searching) answer.searching = true
+        if (part.searchFailed) answer.searchFailed = true
+        if (part.content || part.sources?.length || part.searching === false) answer.searching = false
+        if (part.sources?.length)
+          answer.sources = Array.from(
+            new Map([...(answer.sources || []), ...part.sources].map((r) => [r.url, r])).values(),
+          ).slice(0, 60)
         if (!frame) frame = setTimeout(flush, 48)
       },
       (error) => {
         clearTimeout(frame)
         stop.current = null
+        answer.searching = false
         answer.error = error || (!answer.content ? '没有收到正文，请重试' : '')
         const c = snapshot()
         choose(c)
@@ -303,16 +418,17 @@ function App() {
         wait(false)
         if (auto && !error) speak(clean(answer.content))
       },
+      lookup(prior, mode),
     )
   }
   const replyRef = useRef()
   replyRef.current = (msg, draft) => {
-    if (draft || busy || input || image) {
+    if (draft || busy || input || image.length || editing) {
       type((old) => [old, msg].filter(Boolean).join('\n'))
       toast('已填入输入框，确认后发送')
       return
     }
-    send(msg, '')
+    send(msg, [])
   }
   const reply = useCallback((...args) => replyRef.current(...args), [])
   function demo(i) {
@@ -350,7 +466,8 @@ function App() {
     close()
   }
   async function attach(e, what) {
-    const f = e.target.files?.[0]
+    const selectedFiles = Array.from(e.target.files || [])
+    const f = selectedFiles[0]
     e.target.value = ''
     if (!f) return
     try {
@@ -362,9 +479,26 @@ function App() {
         preview({ chats: unique, duplicates: chats.length - unique.length, skipped })
         show('导入预览')
       } else if (what === 'image') {
-        if (f.size > 25000000) throw Error('请选择 25 MB 以内的图片')
-        picture(await compress(f))
         close()
+        loading(true)
+        const batch = []
+        let bytes = image.reduce((n, s) => n + s.length, 0)
+        try {
+          for (const file of selectedFiles) {
+            if (batch.length + image.length >= 600) break
+            try {
+              const src = await compress(file)
+              if (bytes + src.length > 47 * 1024 * 1024) break
+              bytes += src.length
+              batch.push(src)
+            } catch {}
+          }
+          picture((old) => [...old, ...batch])
+          if (batch.length !== selectedFiles.length)
+            toast('已添加 ' + batch.length + ' 张，其余图片超限或无法读取')
+        } finally {
+          loading(false)
+        }
       } else {
         if (f.size > 250000 || !/\.(txt|md|json|csv|log|py|js|ts|java|cpp|xml|html|css)$/i.test(f.name))
           throw Error('支持 250 KB 以内的文本、代码或 CSV 文件')
@@ -394,7 +528,8 @@ function App() {
     if (!/^[!-~]{8,256}$/.test(s) || !saveKey(s)) return toast('无法保存，请检查 API Key')
     const go = pending.current
     connect(true)
-    close()
+    if (settingsOpen && !go) back()
+    else close()
     slide(false)
     if (go) send(input, image, false, true)
     else toast('已保存，下次对话时连接')
@@ -407,7 +542,10 @@ function App() {
         c.messages.some((m) => m.content.toLowerCase().includes(term.toLowerCase())),
     )
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.time - a.time)
-  const settings = () => show('设置')
+  const settings = () => {
+    settingsActive(true)
+    show('设置')
+  }
   const askKey = () => show('连接 DeepSeek')
   const voice = () => {
     if (native) return native.listen()
@@ -426,14 +564,35 @@ function App() {
     <div
       className={'shell ' + (drawer ? 'open' : '')}
       onTouchStart={(e) => {
-        start.current = e.touches[0]
+        start.current = e.touches.length === 1 ? e.touches[0] : null
       }}
       onTouchEnd={(e) => {
-        if (panel || !start.current || e.target.closest('input,textarea,.gen,pre,.table')) return
+        if (
+          settingsOpen &&
+          start.current &&
+          start.current.clientX < 60 &&
+          e.changedTouches[0].clientX - start.current.clientX > 68
+        ) {
+          back()
+          return
+        }
+        if (
+          menu ||
+          editing ||
+          sharing ||
+          zoom ||
+          crop !== null ||
+          panel ||
+          !start.current ||
+          e.target.closest(
+            'input,textarea,canvas,.graph,pre,.table,.katex,.photoStrip,.cropper,[role=tablist]',
+          )
+        )
+          return
         const t = e.changedTouches[0],
           dx = t.clientX - start.current.clientX
         if (Math.abs(t.clientY - start.current.clientY) < 55) {
-          if (dx > 65 && start.current.clientX < 60) slide(true)
+          if (dx > 65) slide(true)
           if (dx < -65 && drawer) slide(false)
         }
       }}
@@ -497,20 +656,30 @@ function App() {
           >
             {auto ? <Volume2 /> : <VolumeX />}
           </Icon>
-          <Icon name="新对话" go={() => navigate(fresh())}>
+          <Icon
+            name="新对话"
+            go={() => {
+              if (!messages.length) {
+                toast('已经在新对话中')
+                return
+              }
+              navigate(fresh())
+            }}
+          >
             <CirclePlus />
           </Icon>
         </header>
-        <div
-          className="scroll"
-          ref={log}
-          onScroll={(e) => {
-            const el = e.currentTarget
-            stick.current = el.scrollHeight - el.clientHeight - el.scrollTop < 82
-            scrollMore(!stick.current)
-          }}
-        >
+        <div className="scroll" ref={log} onScroll={updateArrow}>
           <div className="transcript">
+            {current.parent && rows.some((r) => r.id === current.parent) && (
+              <button
+                className="parentChat"
+                onClick={() => navigate(rows.find((r) => r.id === current.parent))}
+              >
+                <ArrowLeft />
+                返回原对话
+              </button>
+            )}
             {!messages.length && (
               <div className="welcome">
                 <Logo />
@@ -539,37 +708,64 @@ function App() {
             {messages.slice(-limit).map((m, i) => {
               const last = m === messages.at(-1),
                 writing = busy && last
+              const idx = messages.length - Math.min(messages.length, limit) + i
               if (m.role === 'user')
                 return (
                   <div className="mine" key={m.id}>
-                    {m.image && <Photo src={m.image} />}
+                    <section className={pics(m).length > 1 ? 'gallery' : ''}>
+                      {pics(m).map((src, n) => (
+                        <Photo key={n} src={src} />
+                      ))}
+                    </section>
                     <div
-                      onDoubleClick={() => {
-                        if (!busy) {
-                          type(m.content)
-                          picture(m.image || '')
-                          box.current.focus()
-                        }
+                      className="userText"
+                      onPointerDown={() => (pressed.current = Date.now())}
+                      onClick={() => {
+                        if (Date.now() - pressed.current > 420 || !window.getSelection().isCollapsed)
+                          return
+                        beginEdit(m)
                       }}
                     >
                       {m.content}
                     </div>
+                    <section className="actions userActions">
+                      {m.versions && (
+                        <span className="versions">
+                          <button
+                            disabled={!m.versions.index}
+                            aria-label="上一版本"
+                            onClick={() => changeVersion(idx, m.versions.index - 1)}
+                          >
+                            <ChevronLeft />
+                          </button>
+                          {m.versions.index + 1} / {m.versions.paths.length}
+                          <button
+                            disabled={m.versions.index === m.versions.paths.length - 1}
+                            aria-label="下一版本"
+                            onClick={() => changeVersion(idx, m.versions.index + 1)}
+                          >
+                            <ChevronRight />
+                          </button>
+                        </span>
+                      )}
+                      <Icon name="复制问题" go={() => writeClipboard(m.content)}>
+                        <Copy />
+                      </Icon>
+                      <Icon name="修改问题" go={() => beginEdit(m)}>
+                        <PenLine />
+                      </Icon>
+                      <Icon name="从问题创建分支" go={() => fork(m)}>
+                        <GitBranch />
+                      </Icon>
+                    </section>
                   </div>
                 )
-              const prev = messages.at(-2)
+              const prev = messages[idx - 1]
               return (
                 <article key={m.id}>
-                  {m.reason && (
-                    <details className="reason" open={writing && !m.content}>
-                      <summary>
-                        <Atom />
-                        {writing && !m.content ? '正在思考' : '思考过程'}
-                        <ChevronDown />
-                      </summary>
-                      {m.reason}
-                    </details>
-                  )}
-                  {!m.content && !m.reason && writing && <span className="pulse" />}
+                  {m.reason && <Thought m={m} active={writing && !m.content} />}
+                  <Sources m={m} />
+                  {!m.content && !m.reason && writing && !m.searching && <span className="pulse" />}
                   <Answer content={m.content} id={m.id} busy={writing} reply={reply} />
                   {m.error && (
                     <div className="error">
@@ -603,31 +799,83 @@ function App() {
                           </Icon>
                         </>
                       )}
-                      {last && prev?.role === 'user' && !current.demo && (
-                        <Icon name="重新生成" go={() => send(prev.content, prev.image || '', true)}>
-                          <RefreshCw />
-                        </Icon>
+                      {prev?.role === 'user' && (
+                        <>
+                          <Icon name="编辑上一轮" go={() => beginEdit(prev)}>
+                            <PenLine />
+                          </Icon>
+                          {!current.demo && (
+                            <Icon
+                              name="重新生成"
+                              go={() => {
+                                if (!editing) send(prev.content, pics(prev), prev)
+                              }}
+                            >
+                              <RefreshCw />
+                            </Icon>
+                          )}
+                        </>
                       )}
+                      <Icon name="创建分支" go={() => fork(m)}>
+                        <GitBranch />
+                      </Icon>
+                      <Icon
+                        name="本轮消耗额度"
+                        go={() => {
+                          showBill(m)
+                          show('本轮消耗额度')
+                        }}
+                      >
+                        <Wallet />
+                      </Icon>
+                      <Icon name="分享" go={() => share(m.id)}>
+                        <Share2 />
+                      </Icon>
                     </div>
                   )}
+                  {!writing && usage && <Usage data={m.usage} />}
                 </article>
               )
             })}
           </div>
         </div>
-        <footer>
-          {more && (
+        {editing && <div className="editShade" onClick={cancelEdit} />}
+        <footer className={editing ? 'editing' : ''}>
+          {more && !editing && (
             <Icon cl="down" name="回到底部" go={bottom}>
               <ArrowDown />
             </Icon>
           )}
+          {editing?.content && (
+            <div className="mine editOriginal">
+              <div>{editing.content}</div>
+            </div>
+          )}
           <div className="composer">
-            {image && (
-              <div className="pending">
-                <Photo src={image} />
-                <Icon name="移除图片" go={() => picture('')}>
+            {editing && (
+              <div className="editTitle">
+                修改输入
+                <Icon name="取消修改" go={cancelEdit}>
                   <X />
                 </Icon>
+              </div>
+            )}
+            {loadingPhotos && <small>正在处理图片…</small>}
+            {!!image.length && (
+              <div className="photoStrip">
+                {image.map((src, i) => (
+                  <div className="pending" key={i}>
+                    <img
+                      className="pic"
+                      src={src}
+                      alt={'预览图片 ' + (i + 1)}
+                      onClick={() => setCrop(i)}
+                    />
+                    <Icon name="移除图片" go={() => picture((a) => a.filter((_, k) => k !== i))}>
+                      <X />
+                    </Icon>
+                  </div>
+                ))}
               </div>
             )}
             <textarea
@@ -650,22 +898,7 @@ function App() {
               }}
             />
             <div className="options">
-              <button
-                className={'chip ' + (thinking ? 'on' : '')}
-                onClick={() => think(!thinking)}
-                aria-pressed={thinking}
-              >
-                <Atom />
-                深度思考
-              </button>
-              <button
-                className={'chip ' + (gen ? 'on' : '')}
-                onClick={() => generate(!gen)}
-                aria-pressed={gen}
-              >
-                <PanelsTopLeft />
-                智能卡片
-              </button>
+              <Modes {...{ effort, setEffort, mode, setMode, menu, popup }} />
               <span />
               <Icon name="更多" go={() => show('更多')}>
                 <CirclePlus />
@@ -674,7 +907,7 @@ function App() {
                 <Icon cl="submit" name="停止生成" go={() => stop.current?.()}>
                   <Square fill="currentColor" />
                 </Icon>
-              ) : input.trim() || image ? (
+              ) : input.trim() || image.length ? (
                 <Icon cl="submit" name="发送" go={() => send()}>
                   <ArrowUp />
                 </Icon>
@@ -688,81 +921,36 @@ function App() {
         </footer>
         {drawer && <div className="shade" onClick={() => slide(false)} />}
       </main>
+      {crop !== null && (
+        <Cropper
+          src={image[crop]}
+          close={() => setCrop(null)}
+          save={(src) => {
+            picture((a) => a.map((s, i) => (i === crop ? src : s)))
+            setCrop(null)
+          }}
+        />
+      )}
+      {sharing && <Share messages={messages} start={sharing} exit={() => share(null)} />}
       {panel && (
-        <div className="backdrop" onClick={close}>
-          <section
-            className={'sheet ' + (panel === '设置' ? 'settings' : '')}
-            role="dialog"
-            aria-label={panel}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sheetHead">
-              <Icon name="返回" go={close}>
-                {panel === '设置' ? <ChevronLeft /> : <X />}
-              </Icon>
-              <strong>{panel}</strong>
-              <span />
-            </div>
-            {panel === '更多' && (
-              <>
-                <div className="tools">
-                  {native && (
-                    <button
-                      onClick={() => {
-                        close()
-                        native.camera()
-                      }}
-                    >
-                      <Camera />
-                      拍照
-                    </button>
-                  )}
-                  <button onClick={() => photos.current.click()}>
-                    <Image />
-                    相册
-                  </button>
-                  <button onClick={() => files.current.click()}>
-                    <Paperclip />
-                    文本文件
-                  </button>
-                  <button onClick={() => show('互动示例')}>
-                    <Sparkles />
-                    互动示例
-                  </button>
-                </div>
-                <div className="group">
-                  <Row icon={FileInput} title="导入对话" go={() => imports.current.click()} />
-                  <Row icon={Settings2} title="设置" go={settings} />
-                </div>
-              </>
-            )}
-            {panel === '互动示例' && (
-              <>
-                <p>在本机体验卡片。继续发送消息时才会调用 DeepSeek。</p>
-                <div className="group">
-                  {demos.map(([title], i) => (
-                    <Row
-                      key={title}
-                      icon={
-                        [
-                          ChartSpline,
-                          BookOpen,
-                          Calculator,
-                          Box,
-                          ClipboardList,
-                          Settings2,
-                          GalleryVerticalEnd,
-                          Compass,
-                        ][i]
-                      }
-                      title={title}
-                      go={() => demo(i)}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-            {panel === '设置' && (
+        <div className={'backdrop ' + (settingsOpen ? 'pageStack' : '')} onClick={back}>
+          {settingsOpen && (
+            <section
+              className="sheet settings settingRoot"
+              ref={panel === '设置' ? sheet : null}
+              aria-hidden={panel !== '设置'}
+              role="dialog"
+              aria-label="设置"
+              inert={panel !== '设置' ? '' : undefined}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sheetHead">
+                <Icon name="返回" go={back}>
+                  <ChevronLeft />
+                </Icon>
+                <strong>设置</strong>
+                <span />
+              </div>
               <>
                 <small>账户</small>
                 <div className="group">
@@ -772,6 +960,7 @@ function App() {
                     detail={hasKey ? '已保存' : '未设置'}
                     go={askKey}
                   />
+                  <Row icon={Wallet} title="余额与充值" go={() => show('余额与充值')} />
                   <Row icon={FileInput} title="导入对话" go={() => show('导入对话')} />
                   <Row
                     icon={Download}
@@ -782,6 +971,7 @@ function App() {
                 </div>
                 <small>应用</small>
                 <div className="group">
+                  <Toggle label="显示 Token 用量" value={usage} change={setUsage} />
                   <Row icon={Moon} title="外观" detail={theme} go={() => show('外观')} />
                   <Row icon={Type} title="字体大小" detail={size} go={() => show('字体大小')} />
                   <Row icon={Sparkles} title="互动示例" go={() => show('互动示例')} />
@@ -789,9 +979,15 @@ function App() {
                 <small>关于</small>
                 <div className="group">
                   <Row
+                    icon={Download}
+                    title="应用更新"
+                    detail={autoUpdate ? '自动' : '手动'}
+                    go={() => show('应用更新')}
+                  />
+                  <Row
                     icon={Info}
                     title="SeekWave Chat · 开源许可"
-                    detail="0.1.0"
+                    detail={version}
                     go={async () => {
                       license(await (await fetch('licenses.txt')).text())
                       show('开源许可')
@@ -802,162 +998,303 @@ function App() {
                   使用 deepseek-flash。对话保存在此设备，发送时将上下文直连 DeepSeek。卸载前请导出备份。
                 </p>
               </>
-            )}
-            {panel === '开源许可' && <pre className="plain">{licenses}</pre>}
-            {panel === '导入对话' && (
-              <>
-                <p>
-                  选择 DeepSeek、ChatGPT 的导出 ZIP、conversations.json 或SeekWave
-                  Chat备份。只导入当前分支，可先预览，重复内容自动跳过。
-                </p>
-                <button className="primary" onClick={() => imports.current.click()}>
-                  选择 ZIP / JSON
-                </button>
-              </>
-            )}
-            {panel === '导入预览' && backups && (
-              <>
-                <p>
-                  可导入 {backups.chats.length} 个 · 重复 {backups.duplicates} 个 · 无法读取{' '}
-                  {backups.skipped} 个
-                </p>
-                <div className="preview">
-                  {backups.chats.map((c) => (
-                    <p key={c.id}>
-                      {c.title} · {c.messages.length} 条
-                    </p>
+            </section>
+          )}
+          {panel !== '设置' && (
+            <section
+              ref={sheet}
+              key={panel}
+              className={'sheet ' + (settingsOpen ? 'settings' : '')}
+              role="dialog"
+              aria-label={panel}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="sheetHead">
+                <Icon name="返回" go={back}>
+                  {settingsOpen ? <ChevronLeft /> : <X />}
+                </Icon>
+                <strong>{panel}</strong>
+                <span />
+              </div>
+              {panel === '本轮消耗额度' && <Bill m={bill} />}
+              {panel === '更多' && (
+                <>
+                  <div className="tools">
+                    {native && (
+                      <button
+                        onClick={() => {
+                          close()
+                          native.camera()
+                        }}
+                      >
+                        <Camera />
+                        拍照
+                      </button>
+                    )}
+                    <button onClick={() => photos.current.click()}>
+                      <Image />
+                      相册
+                    </button>
+                    <button onClick={() => files.current.click()}>
+                      <Paperclip />
+                      文本文件
+                    </button>
+                    <button onClick={() => show('互动示例')}>
+                      <Sparkles />
+                      互动示例
+                    </button>
+                  </div>
+                  <div className="group">
+                    <Row
+                      icon={Sparkles}
+                      title="交互卡片频率"
+                      detail={{ off: '关闭', natural: '按需', high: '高' }[frequency]}
+                      go={() => show('交互卡片频率')}
+                    />
+                    <Row icon={FileInput} title="导入对话" go={() => imports.current.click()} />
+                    <Row icon={Settings2} title="设置" go={settings} />
+                  </div>
+                </>
+              )}
+              {panel === '交互卡片频率' && (
+                <>
+                  <div className="group">
+                    {[
+                      ['off', '关闭'],
+                      ['natural', '按需'],
+                      ['high', '高'],
+                    ].map(([id, label]) => (
+                      <Row
+                        key={id}
+                        title={label}
+                        detail={frequency === id ? <Check /> : null}
+                        go={() => {
+                          setFrequency(id)
+                          show('更多')
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <p>
+                    按需为默认值。普通对话以文字为主，绘图、实验和明确需要交互时才提供卡片。高频模式保留原版偏好。
+                  </p>
+                </>
+              )}
+              {panel === '余额与充值' && <Balance connected={hasKey} />}
+              {panel === '应用更新' && (
+                <>
+                  <div className="group">
+                    <Toggle label="自动更新" value={autoUpdate} change={setAutoUpdate} />
+                    <Row title="检查更新" detail={'v' + version} go={() => updates.check()} />
+                    {updates.update && (
+                      <Row
+                        title="下载并安装"
+                        detail={updates.update.version}
+                        go={() => updates.install(updates.update)}
+                      />
+                    )}
+                    <Row
+                      title="打开发布页"
+                      go={() => window.openLink('https://github.com/HWX-Xuan/SeekWave-Chat/releases')}
+                    />
+                  </div>
+                  <p>{updates.status}</p>
+                  <p>
+                    开启后，应用在前台时每 6 小时最多检查一次 GitHub
+                    发布版本，包含公开测试版。有新版本时自动下载和校验，由 Android 请求安装确认。
+                  </p>
+                </>
+              )}
+              {panel === '互动示例' && (
+                <>
+                  <p>在本机体验卡片。继续发送消息时才会调用 DeepSeek。</p>
+                  <div className="group">
+                    {demos.map(([title], i) => (
+                      <Row
+                        key={title}
+                        icon={
+                          [
+                            ChartSpline,
+                            BookOpen,
+                            Calculator,
+                            Box,
+                            ClipboardList,
+                            Settings2,
+                            GalleryVerticalEnd,
+                            ChartSpline,
+                            Compass,
+                          ][i]
+                        }
+                        title={title}
+                        go={() => demo(i)}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+              {panel === '开源许可' && <pre className="plain">{licenses}</pre>}
+              {panel === '导入对话' && (
+                <>
+                  <p>
+                    选择 DeepSeek、ChatGPT 的导出 ZIP、conversations.json 或SeekWave
+                    Chat备份。只导入当前分支，可先预览，重复内容自动跳过。
+                  </p>
+                  <button className="primary" onClick={() => imports.current.click()}>
+                    选择 ZIP / JSON
+                  </button>
+                </>
+              )}
+              {panel === '导入预览' && backups && (
+                <>
+                  <p>
+                    可导入 {backups.chats.length} 个 · 重复 {backups.duplicates} 个 · 无法读取{' '}
+                    {backups.skipped} 个
+                  </p>
+                  <div className="preview">
+                    {backups.chats.map((c) => (
+                      <p key={c.id}>
+                        {c.title} · {c.messages.length} 条
+                      </p>
+                    ))}
+                  </div>
+                  <button disabled={!backups.chats.length} className="primary" onClick={restore}>
+                    确认导入
+                  </button>
+                </>
+              )}
+              {panel === '正在读取备份' && <p>正在本地解析…</p>}
+              {panel === '导出对话' && (
+                <>
+                  <p>
+                    将保存 {rows.length} 个会话的明文 JSON，含图片和思考过程。请妥善保管，备份不包含 API
+                    Key。
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      download(rows)
+                      back()
+                    }}
+                  >
+                    保存备份
+                  </button>
+                </>
+              )}
+              {panel === '连接 DeepSeek' && (
+                <>
+                  <p>
+                    {native
+                      ? '密钥加密保存在本机，直接向 DeepSeek 发送请求。'
+                      : '浏览器预览仅在当前页面内存中保留密钥。'}
+                    按官方 API 用量计费。
+                  </p>
+                  <label className="key">
+                    <input
+                      aria-label="API Key"
+                      value={key}
+                      onChange={(e) => keyIn(e.target.value)}
+                      autoComplete="off"
+                      spellCheck={false}
+                      type={visible ? 'text' : 'password'}
+                      placeholder={hasKey ? '输入新的 API Key' : 'sk-…'}
+                    />
+                    <Icon name="显示或隐藏密钥" go={() => reveal(!visible)}>
+                      {visible ? <EyeOff /> : <Eye />}
+                    </Icon>
+                  </label>
+                  <button className="primary" disabled={!key.trim()} onClick={onKey}>
+                    {pending.current ? '保存并发送' : '保存密钥'}
+                  </button>
+                  <div className="links">
+                    <button
+                      className="link"
+                      onClick={() => window.openLink('https://platform.deepseek.com/api_keys')}
+                    >
+                      获取 API Key <ExternalLink size={14} />
+                    </button>
+                    {hasKey && (
+                      <button
+                        className="danger"
+                        onClick={() => {
+                          if (saveKey('')) {
+                            connect(false)
+                            back()
+                            toast('已移除密钥')
+                          }
+                        }}
+                      >
+                        移除密钥
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+              {panel === '外观' && (
+                <div className="group">
+                  {['深色', '浅色', system].map((x) => (
+                    <Row key={x} title={x} detail={theme === x ? <Check /> : ''} go={() => skin(x)} />
                   ))}
                 </div>
-                <button disabled={!backups.chats.length} className="primary" onClick={restore}>
-                  确认导入
-                </button>
-              </>
-            )}
-            {panel === '正在读取备份' && <p>正在本地解析…</p>}
-            {panel === '导出对话' && (
-              <>
-                <p>
-                  将保存 {rows.length} 个会话的明文 JSON，含图片和思考过程。请妥善保管，备份不包含 API
-                  Key。
-                </p>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    download(rows)
-                    close()
+              )}
+              {panel === '字体大小' && (
+                <>
+                  <p style={{ fontSize: size }}>你好，我是SeekWave Chat。当前字号 {size}</p>
+                  <input
+                    className="fontRange"
+                    type="range"
+                    min={14}
+                    max={21}
+                    value={size}
+                    onChange={(e) => resize(+e.target.value)}
+                  />
+                </>
+              )}
+              {panel === '管理对话' && (
+                <>
+                  <p>{selected.title}</p>
+                  <div className="group">
+                    <Row
+                      icon={selected.pinned ? PinOff : Pin}
+                      title={selected.pinned ? '取消置顶' : '置顶'}
+                      go={() => modify({ pinned: !selected.pinned })}
+                    />
+                    <Row icon={PenLine} title="重命名" go={() => show('重命名')} />
+                    <Row icon={Trash2} title="删除对话" danger go={() => show('删除对话')} />
+                  </div>
+                </>
+              )}
+              {panel === '重命名' && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    const title = e.target.elements.title.value.trim()
+                    if (title) modify({ title })
                   }}
                 >
-                  保存备份
-                </button>
-              </>
-            )}
-            {panel === '连接 DeepSeek' && (
-              <>
-                <p>
-                  {native
-                    ? '密钥加密保存在本机，直接向 DeepSeek 发送请求。'
-                    : '浏览器预览仅在当前页面内存中保留密钥。'}
-                  按官方 API 用量计费。
-                </p>
-                <label className="key">
-                  <input
-                    aria-label="API Key"
-                    value={key}
-                    onChange={(e) => keyIn(e.target.value)}
-                    autoComplete="off"
-                    spellCheck={false}
-                    type={visible ? 'text' : 'password'}
-                    placeholder={hasKey ? '输入新的 API Key' : 'sk-…'}
-                  />
-                  <Icon name="显示或隐藏密钥" go={() => reveal(!visible)}>
-                    {visible ? <EyeOff /> : <Eye />}
-                  </Icon>
-                </label>
-                <button className="primary" disabled={!key.trim()} onClick={onKey}>
-                  {pending.current ? '保存并发送' : '保存密钥'}
-                </button>
-                <div className="links">
-                  <button
-                    className="link"
-                    onClick={() => window.openLink('https://platform.deepseek.com/api_keys')}
-                  >
-                    获取 API Key <ExternalLink size={14} />
+                  <input className="key" name="title" maxLength={100} defaultValue={selected.title} />
+                  <button className="primary">保存</button>
+                </form>
+              )}
+              {panel === '删除对话' && (
+                <>
+                  <p>确定删除「{selected.title}」？此操作无法撤销。</p>
+                  <button className="primary red" onClick={remove}>
+                    确认删除
                   </button>
-                  {hasKey && (
-                    <button
-                      className="danger"
-                      onClick={() => {
-                        if (saveKey('')) {
-                          connect(false)
-                          close()
-                          toast('已移除密钥')
-                        }
-                      }}
-                    >
-                      移除密钥
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-            {panel === '外观' && (
-              <div className="group">
-                {['深色', '浅色', system].map((x) => (
-                  <Row key={x} title={x} detail={theme === x ? <Check /> : ''} go={() => skin(x)} />
-                ))}
-              </div>
-            )}
-            {panel === '字体大小' && (
-              <>
-                <p style={{ fontSize: size }}>你好，我是SeekWave Chat。当前字号 {size}</p>
-                <input
-                  className="fontRange"
-                  type="range"
-                  min={14}
-                  max={21}
-                  value={size}
-                  onChange={(e) => resize(+e.target.value)}
-                />
-              </>
-            )}
-            {panel === '管理对话' && (
-              <>
-                <p>{selected.title}</p>
-                <div className="group">
-                  <Row
-                    icon={selected.pinned ? PinOff : Pin}
-                    title={selected.pinned ? '取消置顶' : '置顶'}
-                    go={() => modify({ pinned: !selected.pinned })}
-                  />
-                  <Row icon={PenLine} title="重命名" go={() => show('重命名')} />
-                  <Row icon={Trash2} title="删除对话" danger go={() => show('删除对话')} />
-                </div>
-              </>
-            )}
-            {panel === '重命名' && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  const title = e.target.elements.title.value.trim()
-                  if (title) modify({ title })
-                }}
-              >
-                <input className="key" name="title" maxLength={100} defaultValue={selected.title} />
-                <button className="primary">保存</button>
-              </form>
-            )}
-            {panel === '删除对话' && (
-              <>
-                <p>确定删除「{selected.title}」？此操作无法撤销。</p>
-                <button className="primary red" onClick={remove}>
-                  确认删除
-                </button>
-              </>
-            )}
-          </section>
+                </>
+              )}
+            </section>
+          )}
         </div>
       )}
-      <input ref={photos} hidden type="file" accept="image/*" onChange={(e) => attach(e, 'image')} />
+      <input
+        ref={photos}
+        multiple
+        hidden
+        type="file"
+        accept="image/*"
+        onChange={(e) => attach(e, 'image')}
+      />
       <input ref={files} hidden type="file" onChange={(e) => attach(e, 'file')} />
       <input
         ref={imports}

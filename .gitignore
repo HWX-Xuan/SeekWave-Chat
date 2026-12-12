@@ -1,6 +1,10 @@
 node_modules/
 dist/
 out/
+android/signing.local
+*.dpapi
+signing.env
+keystore.properties
 *.keystore
 *.jks
 *.apk

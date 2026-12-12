@@ -1,4 +1,22 @@
 const ui = (...items) => '\n\n```dsh-ui\n' + JSON.stringify({ items }) + '\n```\n\n'
+const transform = (x, y) =>
+  "<svg viewBox='0 0 240 152'><path stroke='#8593aa' stroke-dasharray='3 4' fill='none' d='M10 76 H230 M120 6 V146'/><path d='M120 76 L" +
+  x +
+  ' 76 L' +
+  x +
+  ' ' +
+  y +
+  ' L120 ' +
+  y +
+  " Z' fill='#5289ed' fill-opacity='.2' stroke='#518ffa' stroke-width='2'/><path stroke='#26bb98' stroke-width='3' d='M120 76 L" +
+  x +
+  ' ' +
+  y +
+  "'/><circle cx='" +
+  x +
+  "' cy='" +
+  y +
+  "' r='5' fill='#26bb98'/></svg>"
 export const demos = [
   [
     '函数实验室',
@@ -153,6 +171,39 @@ export const demos = [
           ['dawn', '黎明'],
           ['mist', '薄雾'],
           ['breeze', '微风'],
+        ],
+      }),
+  ],
+  [
+    '线性变换',
+    '复习线性代数，矩阵怎么改变向量？',
+    '从向量 $(1,1)$ 开始。拖动滑杆改变横向伸缩系数 $a$，观察绿色端点。' +
+      ui({
+        type: 'liveSvg',
+        label: '横向伸缩 a',
+        value: 1,
+        min: -2,
+        max: 2,
+        step: 0.1,
+        code: transform('{{120+50*value}}', 26),
+      }) +
+      '横坐标乘以 $a$，纵坐标不变。负号表示关于纵轴翻转。' +
+      ui({
+        type: 'quiz',
+        question: '当 a = −1 时，向量指向哪里？',
+        options: [
+          { label: 'A', svg: transform(170, 26) },
+          { label: 'B', svg: transform(70, 26), correct: true },
+          { label: 'C', svg: transform(70, 126) },
+        ],
+        explanation: '(1, 1) 变成 (−1, 1)，指向左上方。',
+      }) +
+      ui({
+        type: 'table',
+        columns: ['变换', '结果', '示意图'],
+        rows: [
+          ['恒等', '$(1,1)$', { type: 'svg', code: transform(170, 26) }],
+          ['横向加倍', '$(2,1)$', { type: 'svg', code: transform(220, 26) }],
         ],
       }),
   ],

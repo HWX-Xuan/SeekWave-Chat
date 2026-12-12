@@ -36,6 +36,7 @@ try {
     '数据与清单',
     '齿轮实验',
     '配对游戏',
+    '线性变换',
     '动手选方向',
   ].entries()) {
     await named('更多')
@@ -68,6 +69,11 @@ try {
       assert.equal(await page.locator('.solved').count(), 2)
     }
     if (i === 7) {
+      assert.equal(await page.locator('td img').count(), 2)
+      const src = await page.locator('.live img').getAttribute('src')
+      assert.ok(decodeURIComponent(src).includes("cx='170'"))
+    }
+    if (i === 8) {
       await tap('三视图')
       await tap('开始学习')
       await page.getByLabel('API Key', { exact: true }).waitFor()
@@ -135,6 +141,9 @@ try {
   await tap('外观')
   await tap('浅色')
   await named('返回')
+  await page.getByRole('dialog', { name: '设置' }).waitFor()
+  await named('返回')
+  await page.locator('.backdrop').waitFor({ state: 'hidden' })
   await named('新对话')
   await shot('light')
   console.log('UI OK')

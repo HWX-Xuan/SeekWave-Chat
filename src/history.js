@@ -1,7 +1,10 @@
 import { unzipSync, strFromU8 } from 'fflate'
 export const uid = () => crypto.randomUUID()
 export const fresh = () => ({ id: uid(), title: '新对话', time: Date.now(), messages: [] })
-export const signature = (c) => JSON.stringify(c.messages.map((m) => [m.role, m.content, m.image || '']))
+export const signature = (c) =>
+  JSON.stringify(
+    c.messages.map((m) => [m.role, m.content, m.images || m.image || '', m.versions?.paths.length]),
+  )
 const text = (v) => (typeof v === 'string' ? v : '')
 const picture = (s) =>
   /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : undefined
@@ -41,7 +44,17 @@ function branch(c) {
   }
   return rows
 }
-function convert(m, files) {
+function convert(m, files, depth = 0) {
+  if (!m || depth > 80) return
+  const images = Array.isArray(m.images) ? m.images.map(picture).filter(Boolean) : []
+  let versions
+  const v = m.versions
+  if (Array.isArray(v?.paths) && Number.isInteger(v.index) && v.paths[v.index] === null) {
+    const paths = v.paths.map((p) =>
+      Array.isArray(p) ? p.map((x) => convert(x, files, depth + 1)).filter(Boolean) : null,
+    )
+    if (paths.every((p, k) => k === v.index || p?.length)) versions = { index: v.index, paths }
+  }
   const role = String(
     m.role ?? m.author?.role ?? (m.isUser === true ? 'user' : m.isUser === false ? 'assistant' : ''),
   ).toLowerCase()
@@ -77,7 +90,30 @@ function convert(m, files) {
         } else content += '\n[附件：' + text(f.file_name) + ']'
       }
   }
-  if (content || image || reason) return { id: uid(), role, content, reason, image }
+  if (content || image || images.length || reason)
+    return {
+      id: uid(),
+      role,
+      content,
+      reason,
+      image,
+      images: images.length ? images : undefined,
+      versions,
+      elapsed: Number(m.elapsed) || undefined,
+      sentAt: Number(m.sentAt) || undefined,
+      searchCount: Number(m.searchCount) || undefined,
+      usage: m.usage,
+      sources: Array.isArray(m.sources)
+        ? m.sources
+            .filter(
+              (r) =>
+                typeof r?.title === 'string' &&
+                typeof r.url === 'string' &&
+                r.url.startsWith('https://'),
+            )
+            .slice(0, 60)
+        : undefined,
+    }
 }
 export function parseBackup(bytes) {
   const MB = 1024 * 1024

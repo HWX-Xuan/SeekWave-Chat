@@ -8,15 +8,25 @@
 <img width="23%" alt="深色对话首页" src="docs/welcome.png">
 <img width="23%" alt="可拖动和缩放的函数图" src="docs/demo0.png">
 <img width="23%" alt="齿轮传动实验" src="docs/demo5.png">
-<img width="23%" alt="本地判题" src="docs/quiz.png">
+<img width="23%" alt="线性变换实验" src="docs/demo7.png">
 </p>
 
 ## 开始使用
 
 1. 从 [Releases](https://github.com/HWX-Xuan/SeekWave-Chat/releases) 下载测试 APK，或按下文自行构建。建议使用 Android 8 及以上和更新的 Android System WebView。
-2. 打开「体验交互卡片」可离线试用八个示例。日后可从输入框右下方的「＋ → 互动示例」进入。
+2. 打开「体验交互卡片」可离线试用九个示例。日后可从输入框右下方的「＋ → 互动示例」进入。
 3. 点「连接 DeepSeek」，在手机上填入[自己的 API Key](https://platform.deepseek.com/api_keys)。保存后首次发送时验证。官方 API 按用量收费。
-4. 开启「智能卡片」，试着问“画出 y = a sin(x) 和 y = cos(x)，让我拖动 a 观察变化”。普通聊天也可以单独开关深度思考。
+4. 「＋ → 交互卡片频率」默认按需，复习、绘图、实验时优先给一个可操作的示例。改为「高」可使用早期版本的频率，也可关闭。
+
+## 对话技巧
+
+- 在首页或聊天正文右滑查看历史，左滑返回。点右上角加号新建对话，已在首页时保留草稿。生成过程中不自动滚动，点向下箭头可跳到最新回复。
+- 点用户气泡修改，长按选字。重发和重新生成时在原会话内创建可切换的版本，版本号两侧的箭头可恢复对应的后续对话。主动点分支图标才会另建独立会话。分享时可按轮次多选、复制文本、调用系统分享或生成白底长图。分享以正文为主，用标题或占位符表示组件和附件，不包含思考过程。
+- 点击思考按钮调节 0 至 1 的强度。0 关闭，其余数值映射到最近的 Low、Medium、High、Ultra 档位，发送 low、medium、high、max。[官方思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 将 medium 按 high 执行。生成时预览最近几行，点标题可手动展开。
+- 点搜索按钮开关智能搜索，长按可选关闭、智能或联网。智能模式结合[模型的联网工具](https://api-docs.deepseek.com/zh-cn/guides/web_tools/)与显式查询，联网模式对有检索主题的提问先调用[独立搜索](https://api-docs.deepseek.com/zh-cn/guides/search/)。查询可能包含近期用户消息片段。独立搜索成功时会额外计费。时效问题请核对来源和日期。
+- 每条回复下的钱包图标显示输入缓存、输出、独立检索和上下文占用。按请求时间和[官方 Flash 价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)估算，未处理节假日减免和赠送余额。设置里可以查余额、跳转充值、开启常驻 Token 统计或自动更新。两个开关默认关闭。
+- 开启自动更新后，Android 客户端在启动或切回前台时每六小时最多检查一次 GitHub Releases，包含测试版。下载后校验摘要、应用 ID、版本与签名，再由系统请求安装确认。检查更新不会向 GitHub 发送对话或密钥。
+- 在「＋ → 相册」可多选并追加图片。点击待发送图片可预览、拖动裁剪框和四角，只改变发送副本。本地压缩后使用 [Base64 内联图片](https://api-docs.deepseek.com/zh-cn/guides/vision/)，每次请求最多 600 张，48 MiB 请求体中预留约 1 MiB 给协议和提示，实际可选数量取决于图片大小和设备内存。
 
 模型采用 [DeepSeek 官方模型名](https://api-docs.deepseek.com/quick_start/pricing/) `deepseek-flash`，以 [V4.1 Flash 1017](https://api-docs.deepseek.com/news/news261017/) 为适配基准。官方可能更新同一名称指向的版本。通过 `/chat/completions` 接收 SSE 流，思考过程单独折叠。可以停止、重试、复制或调用系统朗读。发送支持相册图片和小型文本文件。系统相机入口使用返回的预览图，精细图纸建议选取相册原图。语音识别和朗读需要系统服务支持。
 
@@ -35,11 +45,11 @@
 ## 交互原理
 
 - `src/model.js` 给模型提供精简的组件说明和示例。普通文本使用 Markdown、GFM 表格和 KaTeX。
-- `src/Cards.jsx` 识别完整的 `dsh-ui` JSON 围栏，经过检查后交给 [dsh-genui](https://github.com/omdsh-dev/dsh-genui) 的 `/embed` 渲染器。无效内容保留原文。应用不执行模型返回的 JavaScript 或网页。
+- `src/Cards.jsx` 和 `src/progressive.js` 在 `dsh-ui` JSON 围栏生成期间逐步显示已经完整的组件，经过检查后交给 [dsh-genui](https://github.com/omdsh-dev/dsh-genui) 的 `/embed` 渲染器。无效内容保留原文。应用不执行模型返回的 JavaScript 或网页。
 - `src/Plot.jsx` 复用插件的数学表达式解析器，并提供触摸平移、双指缩放、坐标读数、单轴伸缩、显隐、撤销、参数输入和全屏模式。
-- `src/Lab.jsx` 扩展了齿轮传动和词语配对。内置 3D 图形使用本地 Three.js 资源，需要 WebGL。
+- `src/Lab.jsx` 扩展了齿轮传动和词语配对。浏览器可用本地 Three.js，Android 通过 `src/scene.js` 正交投影展示三维物体，支持旋转、缩放与三视图。
 - 点击带动作的按钮或多选提交会发起下一轮，模型可以为按钮指定与标题不同的提示词。输入框已有内容时追加到草稿。其他输入型动作先填入草稿。图形调整、计算和本地判题无需 API 请求。
-- 预置交互是示范。实际回复能否生成适合的组件取决于模型输出，暂不支持联网搜索或任意网页运行时。
+- `src/Rich.jsx` 支持图文表格、网格、图形题、时间线状态、彩色进度和参数化 SVG。SVG 使用图片模式，数值表达式通过受限数学解析器处理。实际生成的组件取决于模型输出。
 
 ## 数据和权限
 
@@ -58,7 +68,7 @@ npm run build
 ./android/build.ps1
 ```
 
-输出为 `out/SeekWave.apk`。构建脚本直接调用 AAPT2、javac、D8、zipalign 和 apksigner。首次构建在 `out/local.keystore` 生成本地测试签名，后续本地覆盖安装须保留同一签名。公开分发自己的版本请使用独立管理的发布密钥。
+输出为 `out/SeekWave.apk`。构建脚本直接调用 AAPT2、javac、D8、zipalign 和 apksigner。Windows 发布构建可在不入库的 `android/signing.local` 中填写外部签名目录的绝对路径。目录应含 `release.jks`（别名 `release`）及当前账户用 `ConvertFrom-SecureString` 保存的 `password.dpapi`。请另行备份密钥和口令，DPAPI 文件依赖本机账户。未配置路径时，首次构建在 `out/local.keystore` 生成本地测试签名，后续本地覆盖安装须保留同一签名。公开分发自己的版本请使用独立管理的发布密钥。
 
 `npm run preview` 在本机启动浏览器预览，密钥仅留在页面内存。浏览器版受服务端跨域规则影响。`npm run smoke` 使用已安装的 Microsoft Edge，模拟接口返回并测试交互、历史和主题，无需真实密钥。
 

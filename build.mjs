@@ -1,3 +1,4 @@
+import path from 'node:path'
 import fs from 'node:fs'
 import { build } from 'esbuild'
 fs.mkdirSync('dist/engines', { recursive: true })
@@ -10,6 +11,16 @@ const { metafile } = await build({
   alias: { '@deepseek-ai/dsh-client-ui-primitives': './src/primitives.jsx' },
   entryPoints: ['src/app.jsx'],
   bundle: true,
+  plugins: [
+    {
+      name: 'mobile-scene',
+      setup(build) {
+        build.onResolve({ filter: /\/scene3d-lazy\.ts$/ }, () => ({
+          path: path.resolve('src/scene.js'),
+        }))
+      },
+    },
+  ],
   metafile: true,
   outdir: 'dist',
   minify: true,
@@ -18,7 +29,7 @@ const { metafile } = await build({
   define: { 'process.env.NODE_ENV': '"production"' },
   loader: {
     '.module.css': 'local-css',
-    '.woff2': 'file',
+    '.woff2': 'dataurl',
     '.woff': 'file',
     '.ttf': 'file',
     '.svg': 'dataurl',

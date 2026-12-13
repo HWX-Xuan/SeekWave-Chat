@@ -1,3 +1,4 @@
+import { refsFrom, restoreEvents } from './web.js'
 import { unzipSync, strFromU8 } from 'fflate'
 export const uid = () => crypto.randomUUID()
 export const fresh = () => ({ id: uid(), title: '新对话', time: Date.now(), messages: [] })
@@ -102,18 +103,11 @@ function convert(m, files, depth = 0) {
       elapsed: Number(m.elapsed) || undefined,
       sentAt: Number(m.sentAt) || undefined,
       searchCount: Number(m.searchCount) || undefined,
+      fetchCount: Number(m.fetchCount) || undefined,
+      webEvents: restoreEvents(m.webEvents, reason.length),
       compact: m.compact === true,
       usage: m.usage,
-      sources: Array.isArray(m.sources)
-        ? m.sources
-            .filter(
-              (r) =>
-                typeof r?.title === 'string' &&
-                typeof r.url === 'string' &&
-                r.url.startsWith('https://'),
-            )
-            .slice(0, 60)
-        : undefined,
+      sources: Array.isArray(m.sources) ? refsFrom(m.sources) : undefined,
     }
 }
 export function parseBackup(bytes) {

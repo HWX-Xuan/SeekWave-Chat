@@ -88,6 +88,7 @@ export function price(m) {
     ['输出', u.completion_tokens, 4 * factor],
   ]
   if (m.searchCount) rows.push(['独立搜索', m.searchCount, 0.005, true])
+  if (m.fetchCount) rows.push(['独立抓取', m.fetchCount, 0.005, true])
   return {
     rows,
     peak,

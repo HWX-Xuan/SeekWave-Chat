@@ -1,0 +1,156 @@
+.thought {
+  color: var(--muted);
+  margin: 10px 0 12px;
+  font-size: 0.91rem;
+  line-height: 1.68;
+}
+.thoughtHead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  background: var(--bg);
+  color: inherit;
+  font-size: 1rem;
+  text-align: left;
+}
+.thoughtHead[aria-expanded='true'] {
+  box-shadow: 0 5px 7px -3px var(--bg);
+}
+.thoughtHead svg,
+.toolStep > svg:last-child {
+  transition: transform 0.2s var(--ease);
+}
+.thoughtHead[aria-expanded='true'] svg,
+details[open] > .toolStep > svg:last-child {
+  transform: rotate(90deg);
+}
+.traceBody.peek {
+  max-height: 9.4em;
+  overflow: hidden;
+}
+.traceBody.peek.clipped {
+  mask-image: linear-gradient(transparent, #000 14%, #000 81%, transparent);
+}
+.traceStep {
+  position: relative;
+  padding-left: 26px;
+  margin: 0;
+}
+.traceStep + .traceStep {
+  padding-top: 10px;
+}
+.traceStep:before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  width: 1px;
+  top: 0;
+  bottom: 0;
+  background: var(--line);
+}
+.traceStep:first-child:before {
+  top: 0.84em;
+}
+.traceProse {
+  white-space: pre-wrap;
+  color: color-mix(in srgb, var(--muted) 78%, var(--fg));
+}
+.traceProse:after {
+  content: '';
+  position: absolute;
+  left: 5.5px;
+  top: calc(0.84em - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 5px var(--bg);
+}
+.traceStep + .traceProse:after {
+  margin-top: 10px;
+}
+.toolStep {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 30px;
+  font-size: 0.92em;
+  list-style: none;
+}
+summary.toolStep {
+  cursor: pointer;
+}
+.toolStep::-webkit-details-marker {
+  display: none;
+}
+.traceIcon {
+  position: absolute;
+  left: 0;
+  background: var(--bg);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+.sites {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-left: 4px;
+}
+.sites i {
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--fg);
+  font: 600 10px/1 system-ui;
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  border: 1.5px solid var(--bg);
+  border-radius: 50%;
+}
+.sites i:nth-child(2n) {
+  background: var(--tint);
+  color: var(--blue);
+}
+.traceLink {
+  display: block;
+  color: var(--blue);
+  text-align: left;
+  padding: 7px 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  font-size: 0.93em;
+}
+.traceLink small {
+  display: block;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thinkingNow {
+    background: linear-gradient(105deg, var(--muted) 30%, var(--fg) 48%, var(--muted) 66%) 100% 0/260%
+      100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: sweepThinking 1.9s linear infinite;
+  }
+  .traceProse span {
+    animation: revealThought 0.32s ease-out both;
+  }
+  @keyframes sweepThinking {
+    to {
+      background-position: -60% 0;
+    }
+  }
+  @keyframes revealThought {
+    from {
+      opacity: 0.14;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

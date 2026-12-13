@@ -121,7 +121,6 @@
 }
 .versions,
 .versions button,
-.thought button,
 .bill h3,
 .stepLine {
   display: flex;
@@ -139,28 +138,6 @@
 }
 .versions button:disabled {
   opacity: 0.34;
-}
-.thought {
-  color: var(--muted);
-  margin: 14px 0;
-  font-size: 0.9rem;
-}
-.thought button {
-  font-weight: 500;
-}
-.thought button[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-.reason.peek {
-  height: 6.7em;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  overflow: hidden;
-  mask-image: linear-gradient(transparent, #000 17%, #000 80%, transparent);
-}
-.peek > div {
-  flex: none;
 }
 .bill {
   font-size: 0.86rem;

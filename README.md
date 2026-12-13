@@ -27,9 +27,9 @@ SeekWave Chat is an independent Android client for DeepSeek. Download the test A
 
 - 在首页或聊天正文右滑查看历史，左滑返回。点右上角加号新建对话，已在首页时保留草稿。生成过程中不自动滚动，点向下箭头可跳到最新回复。
 - 点用户气泡修改，长按选字。重发和重新生成时在原会话内创建可切换的版本，版本号两侧的箭头可恢复对应的后续对话。主动点分支图标才会另建独立会话。分享时可按轮次多选、复制文本、调用系统分享或生成白底长图。复制回答或分享文本时保留代码和列表，时间线等卡片转成可读文本。分享长图保留 Markdown 排版和卡片的静态画面，包含选中回答里的卡片输入值，请先检查预览。未加载的旧消息按初始状态渲染，用户上传的附件以占位符显示，不包含思考过程。在无法渲染富文本的 WebView 上会提示并生成文字版长图。[查看示例长图](docs/shared-card.png)
-- 点击思考按钮调节 0 至 1 的强度。0 关闭，其余数值映射到最近的 Low、Medium、High、Ultra 档位，发送 low、medium、high、max。[官方思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 将 medium 按 high 执行。生成时预览最近几行，点标题可手动展开。
-- 点搜索按钮开关智能搜索，长按可选关闭、智能或联网。智能模式结合[模型的联网工具](https://api-docs.deepseek.com/zh-cn/guides/web_tools/)与显式查询，联网模式对有检索主题的提问先调用[独立搜索](https://api-docs.deepseek.com/zh-cn/guides/search/)。查询可能包含近期用户消息片段。独立搜索成功时会额外计费。时效问题请核对来源和日期。
-- 每条回复下的钱包图标显示输入缓存、输出、独立检索和上下文占用。按请求时间和[官方 Flash 价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)估算，未处理节假日减免和赠送余额。设置里可以查余额、跳转充值、开启常驻 Token 统计或自动更新。两个开关默认关闭。
+- 点击思考按钮调节 0 至 1 的强度。0 关闭，其余数值映射到最近的 Low、Medium、High、Ultra 档位，发送 low、medium、high、max。[官方思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 将 medium 按 high 执行。思考文字逐渐显现，超出预览高度后显示最近几行。点标题展开后，搜索、浏览和页内查找按调用顺序显示，点来源行可查看链接。向上翻阅时标题吸顶，再点即可收起。
+- 点搜索按钮开关智能搜索，长按可选关闭、智能或联网。智能模式结合[模型的联网工具](https://api-docs.deepseek.com/zh-cn/guides/web_tools/)与显式查询，联网模式对有检索主题的提问先调用[独立搜索与网页抓取](https://api-docs.deepseek.com/zh-cn/guides/search/)，最多补读前两条结果。智能模式在明确搜索且需要核查原文时也会补读。两种模式遇到明确网址时优先抓取前 3 个不同链接，每页最多附上前 18,000 个字符，支持按编号追问“打开第 2 条来源”。查询可能包含近期用户消息片段。每次成功的独立搜索或抓取各计 0.005 元，网页正文增加输入用量，模型的内置工具不另计次。时效问题请核对来源和日期。
+- 每条回复下的钱包图标显示输入缓存、输出、独立搜索与抓取和上下文占用。按请求时间和[官方 Flash 价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)估算，未处理节假日减免和赠送余额。设置里可以查余额、跳转充值、开启常驻 Token 统计或自动更新。两个开关默认关闭。
 - 开启自动更新后，Android 客户端在启动或切回前台时每六小时最多检查一次 GitHub Releases，包含测试版。下载后校验摘要、应用 ID、版本与签名，再由系统请求安装确认。检查更新不会向 GitHub 发送对话或密钥。
 - 在「＋ → 相册」可多选并追加图片。点击待发送图片可预览、拖动裁剪框和四角，只改变发送副本。本地压缩后使用 [Base64 内联图片](https://api-docs.deepseek.com/zh-cn/guides/vision/)，每次请求最多 600 张，48 MiB 请求体中预留约 1 MiB 给协议和提示，实际可选数量取决于图片大小和设备内存。
 
@@ -60,7 +60,7 @@ SeekWave Chat is an independent Android client for DeepSeek. Download the test A
 
 Android 端由 Keystore 保管 AES 密钥，用 AES-GCM 加密保存 API Key。应用私有存储中的聊天和界面状态没有单独加密。备份是含聊天正文、思考和图片的明文 JSON，不含 API Key。应用卸载前请从「设置 → 导出对话」保存备份。
 
-发送时会上传本轮输入和当前对话的近期上下文，包括相关图片。历史思考过程不回传。打开外部链接、加载远程图片或使用系统语音输入时，相关服务会处理相应数据。请勿将密钥写入提示词、截图或 Issue。
+发送时会上传本轮输入和当前对话的近期上下文，包括相关图片。联网开启时，为便于追问，含 DeepSeek 阅读签名的回复会连同原始工具步骤及相关思考回传给 DeepSeek。备份只保留可见的联网记录，不导出该签名。打开外部链接、加载远程图片或使用系统语音输入时，相关服务会处理相应数据。请勿将密钥写入提示词、截图或 Issue。
 
 ## 从源码构建
 

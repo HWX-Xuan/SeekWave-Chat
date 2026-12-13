@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
     }
     private void toast(String msg){runOnUiThread(()->Toast.makeText(this,msg,Toast.LENGTH_SHORT).show());}
     private void external(String url){
-        if(!url.startsWith("https://"))return;
+        if(!url.startsWith("https://")&&!url.startsWith("http://"))return;
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){toast(local("无法打开链接","Cannot open link"));}
     }
     private void emit(String id,String type,String value){
@@ -196,10 +196,10 @@ public class MainActivity extends Activity {
         });}
     }
     private void fetchService(String id,String kind,String payload){
-        boolean updates="updates".equals(kind),search="search".equals(kind);
-        if(!updates&&!search&&!"balance".equals(kind))return;
+        boolean updates="updates".equals(kind),search="search".equals(kind),fetch="fetch".equals(kind);
+        if(!updates&&!search&&!fetch&&!"balance".equals(kind))return;
         String endpoint=updates?"https://api.github.com/repos/HWX-Xuan/SeekWave-Chat/releases?per_page=8":
-            "https://api.deepseek.com/"+(search?"v1/tools/search":"user/balance");
+            "https://api.deepseek.com/"+(search?"v1/tools/search":fetch?"v1/tools/fetch":"user/balance");
         HttpURLConnection c=null;
         try{
             c=(HttpURLConnection)new URL(endpoint).openConnection();
@@ -207,7 +207,7 @@ public class MainActivity extends Activity {
             c.setConnectTimeout(12000);c.setReadTimeout(30000);c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent","SeekWave-Android");
             if(!updates)c.setRequestProperty("Authorization","Bearer "+readKey());
-            if(search){
+            if(search||fetch){
                 c.setRequestProperty("Content-Type","application/json");
                 c.setDoOutput(true);
                 try(OutputStream o=c.getOutputStream()){o.write(payload.getBytes("UTF-8"));}

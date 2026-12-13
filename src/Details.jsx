@@ -1,25 +1,7 @@
 import { tr } from './locale'
 import { useRef, useState } from 'react'
-import { ChevronDown, Crop, Check, X, Coins } from 'lucide-react'
+import { Crop, Check, X, Coins } from 'lucide-react'
 import { price } from './round'
-export function Thought({ m, active }) {
-  const [open, set] = useState(null)
-  const preview = active && open === null
-  return (
-    <div className="thought">
-      <button aria-expanded={!!open} onClick={() => set(!open)}>
-        {active ? tr('正在思考') : tr('已思考')}
-        {!active && m.elapsed ? tr('（用时 ') + m.elapsed + tr(' 秒）') : ''}
-        <ChevronDown size={16} />
-      </button>
-      {(preview || open) && (
-        <div className={'reason ' + (preview ? 'peek' : '')}>
-          <div>{preview ? m.reason.slice(-360) : m.reason}</div>
-        </div>
-      )}
-    </div>
-  )
-}
 export function Bill({ m }) {
   const bill = price(m)
   if (!bill) return <p>{tr('这条消息没有 API 用量记录，无法估算。')}</p>

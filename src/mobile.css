@@ -7,38 +7,21 @@ footer .down {
   opacity: 0.91;
 }
 .parentChat,
-.searching,
-.sources summary,
-.sources button,
 .usage {
   font-size: 0.79rem;
   color: var(--muted);
 }
-.parentChat,
-.searching {
+.parentChat {
   display: flex;
   gap: 6px;
   align-items: center;
   margin: 7px 0;
 }
 .parentChat svg,
-.searching svg,
 .balancePanel svg {
   width: 17px;
   height: 17px;
   vertical-align: middle;
-}
-.sources {
-  background: var(--surface);
-  border-radius: 15px;
-  padding: 9px 12px;
-  margin: 10px 0;
-}
-.sources button {
-  display: block;
-  padding: 7px 0;
-  text-align: left;
-  color: var(--blue);
 }
 .usage {
   margin-top: -8px;

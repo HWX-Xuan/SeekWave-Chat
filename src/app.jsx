@@ -53,17 +53,20 @@ import { Answer, Photo } from './Cards'
 import { writeClipboard } from './primitives'
 import { fresh, openHistory, parseBackup, uniqueChats, save, uid } from './history'
 import { configured, saveKey, native, chat, compress, download, speak } from './transport'
-import { pics, replaceTurn, switchTurn, lookup } from './round'
-import { Thought, Bill, Cropper } from './Details'
+import { pics, replaceTurn, switchTurn } from './round'
+import { recordWeb, webPlan } from './web'
+import { Thought } from './Thought'
+import { Bill, Cropper } from './Details'
 import { request } from './model'
 import { getDemos } from './demos'
-import { Modes, Usage, Sources, Toggle, Balance, useUpdates, version } from './Controls'
+import { Modes, Usage, Toggle, Balance, useUpdates, version } from './Controls'
 import { Share } from './Share'
 import { plainReply } from './plain'
 import './style.css'
 import './print.css'
 import './mobile.css'
 import './next.css'
+import './thought.css'
 
 const Logo = () => (
   <svg className="logo" viewBox="18 22 72 66" aria-label="SeekWave Chat">
@@ -378,6 +381,7 @@ function App() {
       role: 'assistant',
       content: '',
       reason: '',
+      anticipating: !!effort,
       sentAt: Date.now(),
       compact:
         frequency === 'natural' &&
@@ -418,23 +422,19 @@ function App() {
       (part) => {
         answer.content += part.content || ''
         answer.reason += part.reason || ''
-        if (part.searchCount) answer.searchCount = part.searchCount
-        if (answer.reason && !answer.elapsed && answer.content)
+        recordWeb(answer, part)
+        if ((answer.reason || answer.anticipating) && !answer.elapsed && answer.content)
           answer.elapsed = Math.max(1, Math.round((Date.now() - answer.sentAt) / 1000))
         if (part.usage) answer.usage = part.usage
-        if (part.searching) answer.searching = true
-        if (part.searchFailed) answer.searchFailed = true
-        if (part.content || part.sources?.length || part.searching === false) answer.searching = false
-        if (part.sources?.length)
-          answer.sources = Array.from(
-            new Map([...(answer.sources || []), ...part.sources].map((r) => [r.url, r])).values(),
-          ).slice(0, 60)
         if (!frame) frame = setTimeout(flush, 48)
       },
       (error) => {
         clearTimeout(frame)
         stop.current = null
-        answer.searching = false
+        delete answer.anticipating
+        delete answer.stepOffsets
+        for (const event of answer.webEvents || [])
+          if (event.status === 'pending') event.status = 'failed'
         answer.error = error || (!answer.content ? tr('没有收到正文，请重试') : '')
         const c = snapshot()
         choose(c)
@@ -442,7 +442,7 @@ function App() {
         wait(false)
         if (auto && !error) speak(clean(answer.content))
       },
-      lookup(prior, mode),
+      webPlan(prior, mode),
     )
   }
   const replyRef = useRef()
@@ -806,9 +806,14 @@ function App() {
               const prev = messages[idx - 1]
               return (
                 <article key={m.id} data-answer-id={m.id}>
-                  {m.reason && <Thought m={m} active={writing && !m.content} />}
-                  <Sources m={m} />
-                  {!m.content && !m.reason && writing && !m.searching && <span className="pulse" />}
+                  {m.reason ||
+                  m.webEvents?.length ||
+                  m.sources?.length ||
+                  (writing && m.anticipating) ? (
+                    <Thought m={m} active={writing && !m.content} />
+                  ) : (
+                    !m.content && writing && <span className="pulse" />
+                  )}
                   <Answer
                     key={lang}
                     compact={m.compact}

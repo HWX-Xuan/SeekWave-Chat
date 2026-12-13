@@ -1,12 +1,12 @@
 {
   "name": "seekwave-chat",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "SeekWave Chat · DeepSeek 移动对话与交互式回答",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/core.test.js test/modes.test.js",
+    "test": "node --test test/core.test.js test/modes.test.js test/web.test.js",
     "preview": "node serve.mjs",
-    "smoke": "node test/ui.mjs && node test/mobile.mjs && node test/next.mjs && node test/language.mjs && node test/share.mjs"
+    "smoke": "node test/ui.mjs && node test/mobile.mjs && node test/next.mjs && node test/language.mjs && node test/share.mjs && node test/web.mjs"
   },
   "keywords": [],
   "author": "",

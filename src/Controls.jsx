@@ -92,7 +92,7 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
                     {i === index && <Check />}
                   </button>
                 ))}
-                <p>{tr('独立搜索按次计费，网页内容会增加输入用量。')}</p>
+                <p>{tr('独立搜索和抓取每次成功各计 0.005 元，网页正文会增加输入用量。')}</p>
               </>
             )}
             {menu === 'think' && (
@@ -257,32 +257,8 @@ export function Usage({ data }) {
     </div>
   )
 }
-export function Sources({ m }) {
-  if (m.searching)
-    return (
-      <div className="searching">
-        <Globe />
-        {tr('正在联网检索…')}
-      </div>
-    )
-  if (m.sources?.length)
-    return (
-      <details className="sources">
-        <summary>
-          {tr('搜索到')} {m.sources.length} {tr('个网页')}
-        </summary>
-        {m.sources.map((r, i) => (
-          <button key={r.url} onClick={() => window.openLink(r.url)}>
-            [{i + 1}] {r.title}
-          </button>
-        ))}
-      </details>
-    )
-  if (m.searchFailed) return <div className="error">{tr('未取得网页结果')}</div>
-  return null
-}
 const releasePage = 'https://github.com/HWX-Xuan/SeekWave-Chat/releases'
-export const version = '0.3.3'
+export const version = '0.3.4'
 export function newer(tag, base = version) {
   if (!/^v\d+\.\d+\.\d+$/.test(tag)) return false
   const a = tag.slice(1).split('.'),

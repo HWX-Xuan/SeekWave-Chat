@@ -30,6 +30,10 @@ page.on('pageerror', (e) => {
 })
 const stream = async (route) => {
   const body = route.request().postDataJSON()
+  if (route.request().url().includes('/tools/fetch')) {
+    assert.equal(body.url, 'https://example.com/ref')
+    return route.fulfill({ json: { title: '来源测试', content: '原文测试' } })
+  }
   if (route.request().url().includes('/tools/search')) {
     await route.fulfill({
       json: { results: [{ title: '来源测试', url: 'https://example.com/ref', snippet: '来自测试' }] },
@@ -111,6 +115,7 @@ try {
   await page.locator('.usage').waitFor()
   assert.equal(payloads[0].reasoning_effort, 'medium')
   assert.ok(payloads[0].messages.at(-1).content.includes('来自测试'))
+  assert.ok(payloads[0].messages.at(-1).content.includes('原文测试'))
   await named('联网搜索')
   await named('搜索关闭')
   await input.fill('问题二')

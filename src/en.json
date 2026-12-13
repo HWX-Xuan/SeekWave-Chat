@@ -3,6 +3,8 @@
   "我选择了": "I chose ",
   "[图片]": "[Image]",
   "设置": "Settings",
+  "当前设备使用文字版长图": "Your device is using a text-only image",
+  "正在生成…": "Rendering…",
   "语言": "Language",
   "跟随系统": "System default",
   "深色": "Dark",

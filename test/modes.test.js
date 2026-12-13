@@ -1,3 +1,14 @@
+import { plainReply } from '../src/plain.js'
+test('copy retains code, numbered steps and timeline but omits markup and machine data', () => {
+  const ui =
+    '```dsh-ui\n{"items":[{"type":"timeline","items":[{"time":"2024-10","title":"首次发布","desc":"开放测试","status":"done"}]}]}\n```'
+  const raw = ['### 标题', '**结论**', '---', '> 文字', '1. 第一步\n2. 第二步', ui].join('\n\n')
+  const clean = '标题\n\n结论\n\n文字\n\n1. 第一步\n2. 第二步\n\n2024-10 · 首次发布 · 开放测试'
+  assert.equal(plainReply(raw), clean)
+  assert.equal(plainReply(raw.replace(/[*#`>\-\n]/g, (s) => '\\' + s)), clean)
+  assert.equal(plainReply('```py\nx = 2 ** 3 # a\n```'), 'x = 2 ** 3 # a')
+  assert.equal(plainReply('```dsh-ui\n{"items":[{"type":'), '交互卡片')
+})
 import { replaceTurn, switchTurn, price, lookup } from '../src/round.js'
 import { previewJSON } from '../src/progressive.js'
 import test from 'node:test'

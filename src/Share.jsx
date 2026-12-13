@@ -1,30 +1,13 @@
 import { tr } from './locale'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { Copy, Image, Share2, X, Check, Download } from 'lucide-react'
 import { writeClipboard } from './primitives'
 import { native } from './transport'
-function readable(m) {
+import { plainReply } from './plain'
+import { renderPng } from './Print'
+function summarize(m) {
   if (m.role === 'user') return m.content + (m.image || m.images?.length ? '\n' + tr('[图片]') : '')
-  return m.content
-    .replace(/```(?:json\s+)?dsh-ui\s*([\s\S]*?)```/g, (_, raw) => {
-      try {
-        return JSON.parse(raw)
-          .items.map(
-            (x) =>
-              x.title ||
-              x.question ||
-              x.label ||
-              { gears: tr('齿轮实验'), match: tr('配对练习') }[x.type] ||
-              tr('交互卡片'),
-          )
-          .map((s) => '【' + s + '】')
-          .join('\n')
-      } catch {
-        return tr('交互卡片')
-      }
-    })
-    .replace(/\*\*/g, '')
-    .trim()
+  return plainReply(m.content, tr)
 }
 export function groupsOf(messages) {
   const groups = []
@@ -34,7 +17,7 @@ export function groupsOf(messages) {
   }
   return groups
 }
-function makePng(messages) {
+function textPng(messages, readable) {
   const c = document.createElement('canvas'),
     p = c.getContext('2d')
   c.width = 750
@@ -94,8 +77,31 @@ function makePng(messages) {
 }
 export function Share({ messages, start, exit }) {
   const groups = groupsOf(messages)
+  const summaries = useMemo(
+    () => new Map(messages.map((m) => [m, summarize(m)])),
+    [messages, document.documentElement.lang],
+  )
+  const readable = (m) => summaries.get(m)
   const [ids, set] = useState(() => [groups.findIndex((g) => g.some((m) => m.id === start))])
   const [url, preview] = useState('')
+  const [making, setMaking] = useState(false)
+  async function generate() {
+    if (making || !included.length) return
+    setMaking(true)
+    try {
+      try {
+        preview(await renderPng(included, readable))
+      } catch (e) {
+        if (e instanceof RangeError) throw e
+        preview(textPng(included, readable))
+        window.notice(tr('当前设备使用文字版长图'))
+      }
+    } catch (e) {
+      window.notice(e.message)
+    } finally {
+      setMaking(false)
+    }
+  }
   const focus = useRef()
   const included = groups.filter((g, i) => ids.includes(i)).flat()
   const text = () =>
@@ -140,7 +146,7 @@ export function Share({ messages, start, exit }) {
           <X />
         </button>
       </div>
-      <div className="shareBody">
+      <div className="shareBody" key={url ? 'picture' : 'groups'}>
         {url ? (
           <img alt={tr('分享长图')} src={url} />
         ) : (
@@ -175,20 +181,11 @@ export function Share({ messages, start, exit }) {
           <>
             <strong>{count}</strong>
             <div>
-              <button
-                disabled={!ids.length}
-                onClick={() => {
-                  try {
-                    preview(makePng(included))
-                  } catch (e) {
-                    window.notice(e.message)
-                  }
-                }}
-              >
+              <button disabled={making || !ids.length} onClick={generate}>
                 <i>
                   <Image />
                 </i>
-                {tr('生成图片')}
+                {making ? tr('正在生成…') : tr('生成图片')}
               </button>
               <button disabled={!ids.length} onClick={share}>
                 <i>

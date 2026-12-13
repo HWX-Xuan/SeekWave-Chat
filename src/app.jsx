@@ -59,7 +59,9 @@ import { request } from './model'
 import { getDemos } from './demos'
 import { Modes, Usage, Sources, Toggle, Balance, useUpdates, version } from './Controls'
 import { Share } from './Share'
+import { plainReply } from './plain'
 import './style.css'
+import './print.css'
 import './mobile.css'
 import './next.css'
 
@@ -108,11 +110,7 @@ function group(c) {
           ? '过去 7 天'
           : '更早'
 }
-const clean = (s) =>
-  s
-    .replace(/```(?:json )?dsh-ui[\s\S]*?```/g, '')
-    .replace(/[#*`]/g, '')
-    .trim()
+const clean = (s) => plainReply(s, tr)
 function App() {
   const [locale, pickLocale] = useState(localStorage.uiLanguage || 'zh')
   const [lang, setLang] = useState(() => applyLanguage(locale))
@@ -807,7 +805,7 @@ function App() {
                 )
               const prev = messages[idx - 1]
               return (
-                <article key={m.id}>
+                <article key={m.id} data-answer-id={m.id}>
                   {m.reason && <Thought m={m} active={writing && !m.content} />}
                   <Sources m={m} />
                   {!m.content && !m.reason && writing && !m.searching && <span className="pulse" />}
@@ -834,7 +832,7 @@ function App() {
                     <div className="actions">
                       {m.content && (
                         <>
-                          <Icon name="复制回答" go={() => writeClipboard(m.content)}>
+                          <Icon name="复制回答" go={() => writeClipboard(plainReply(m.content, tr))}>
                             <Copy />
                           </Icon>
                           <Icon

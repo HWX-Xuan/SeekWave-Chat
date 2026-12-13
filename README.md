@@ -13,7 +13,7 @@
 
 ## English
 
-SeekWave Chat is an independent Android client for DeepSeek. Download the test APK from [Releases](https://github.com/HWX-Xuan/SeekWave-Chat/releases), then tap **English** at the top of the welcome screen or open **＋ → 设置 (Settings) → 语言 (Language) → English**. Try the offline examples or enter your own DeepSeek API key. API calls are billed by DeepSeek. Export your chats before uninstalling.
+SeekWave Chat is an independent Android client for DeepSeek. Download the test APK from [Releases](https://github.com/HWX-Xuan/SeekWave-Chat/releases), then tap **English** at the top of the welcome screen or open **＋ → 设置 (Settings) → 语言 (Language) → English**. Try the offline examples or enter your own DeepSeek API key. API calls are billed by DeepSeek. Export your chats before uninstalling. [English demo](docs/english-demo.png) · [Sample exported image](docs/shared-card.png)
 
 ## 开始使用
 
@@ -26,7 +26,7 @@ SeekWave Chat is an independent Android client for DeepSeek. Download the test A
 ## 对话技巧
 
 - 在首页或聊天正文右滑查看历史，左滑返回。点右上角加号新建对话，已在首页时保留草稿。生成过程中不自动滚动，点向下箭头可跳到最新回复。
-- 点用户气泡修改，长按选字。重发和重新生成时在原会话内创建可切换的版本，版本号两侧的箭头可恢复对应的后续对话。主动点分支图标才会另建独立会话。分享时可按轮次多选、复制文本、调用系统分享或生成白底长图。分享以正文为主，用标题或占位符表示组件和附件，不包含思考过程。
+- 点用户气泡修改，长按选字。重发和重新生成时在原会话内创建可切换的版本，版本号两侧的箭头可恢复对应的后续对话。主动点分支图标才会另建独立会话。分享时可按轮次多选、复制文本、调用系统分享或生成白底长图。复制回答或分享文本时保留代码和列表，时间线等卡片转成可读文本。分享长图保留 Markdown 排版和卡片的静态画面，包含选中回答里的卡片输入值，请先检查预览。未加载的旧消息按初始状态渲染，用户上传的附件以占位符显示，不包含思考过程。在无法渲染富文本的 WebView 上会提示并生成文字版长图。[查看示例长图](docs/shared-card.png)
 - 点击思考按钮调节 0 至 1 的强度。0 关闭，其余数值映射到最近的 Low、Medium、High、Ultra 档位，发送 low、medium、high、max。[官方思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 将 medium 按 high 执行。生成时预览最近几行，点标题可手动展开。
 - 点搜索按钮开关智能搜索，长按可选关闭、智能或联网。智能模式结合[模型的联网工具](https://api-docs.deepseek.com/zh-cn/guides/web_tools/)与显式查询，联网模式对有检索主题的提问先调用[独立搜索](https://api-docs.deepseek.com/zh-cn/guides/search/)。查询可能包含近期用户消息片段。独立搜索成功时会额外计费。时效问题请核对来源和日期。
 - 每条回复下的钱包图标显示输入缓存、输出、独立检索和上下文占用。按请求时间和[官方 Flash 价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)估算，未处理节假日减免和赠送余额。设置里可以查余额、跳转充值、开启常驻 Token 统计或自动更新。两个开关默认关闭。

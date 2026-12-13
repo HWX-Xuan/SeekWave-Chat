@@ -282,7 +282,7 @@ export function Sources({ m }) {
   return null
 }
 const releasePage = 'https://github.com/HWX-Xuan/SeekWave-Chat/releases'
-export const version = '0.3.2'
+export const version = '0.3.3'
 export function newer(tag, base = version) {
   if (!/^v\d+\.\d+\.\d+$/.test(tag)) return false
   const a = tag.slice(1).split('.'),

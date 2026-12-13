@@ -1,4 +1,5 @@
 import { tr } from './locale'
+import { normalizeReply } from './plain'
 import { Component, memo, useMemo, useState } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
@@ -260,6 +261,7 @@ const Prose = memo(({ value }) => (
   </div>
 ))
 export const Answer = memo(function Answer({ content, id, busy, reply, compact }) {
+  content = normalizeReply(content)
   const blocks = []
   let cardCount = 0
   let start = 0

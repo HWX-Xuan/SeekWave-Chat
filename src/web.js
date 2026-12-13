@@ -36,6 +36,13 @@ export function webPlan(messages, mode) {
     const pages = refsFrom(urls).slice(0, 3)
     return pages.length ? { pages } : undefined
   }
+  const reference = referencedPage(messages)
+  if (reference) return { pages: [reference] }
+  return queryPlan(messages, mode, text)
+}
+export function referencedPage(messages) {
+  const text = messages.at(-1)?.content || ''
+  if (/https?:\/\//i.test(text)) return
   const previous = messages.findLast((m) => m.role === 'assistant' && m.sources?.length)
   const index = text.match(
     /第\s*([一二三四五六七八九十]|\d+)\s*(?:条|个|篇|项|则|处)|(?:source|result|link|来源|链接)\s*#?\s*(\d+)/i,
@@ -44,8 +51,10 @@ export function webPlan(messages, mode) {
     const key = index[1] || index[2],
       n = Number(key) || ' 一二三四五六七八九十'.indexOf(key)
     const pages = refsFrom([previous.sources[n - 1]])
-    if (pages.length) return { pages }
+    return pages[0]
   }
+}
+function queryPlan(messages, mode, text) {
   const query = lookup(messages, mode)
   if (query)
     return {

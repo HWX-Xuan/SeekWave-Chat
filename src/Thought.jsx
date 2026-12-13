@@ -157,14 +157,14 @@ const ThoughtText = memo(function ThoughtText({ text, live }) {
   )
 })
 export function Thought({ m, active }) {
-  const [open, setOpen] = useState(null)
+  const [open, setOpen] = useState(false)
   const [overflow, setOverflow] = useState(false)
   const section = useRef(null),
     body = useRef(null),
     anchor = useRef(null)
   const thinking = !!m.reason || !!(active && m.anticipating)
-  const peek = thinking && active && open === null
-  const full = !thinking || open === true
+  const full = !thinking || open
+  const peek = active && !full
   const steps = full || peek ? timeline(m) : []
   useLayoutEffect(() => {
     if (anchor.current != null) {

@@ -42,6 +42,27 @@ test('URL routing preserves query and balanced punctuation, respects off, dedupl
     [page],
   )
 })
+test('server tools never add a standalone fee to usage or trigger when search is off', () => {
+  const messages = [
+    ask('查资料'),
+    { role: 'assistant', content: '结果', sources: [page] },
+    ask('打开第1条来源'),
+  ]
+  const enabled = request(messages, 0.25, 'off', 'auto')
+  assert.ok(enabled.messages.at(-1).content.includes(url))
+  const disabled = request(messages, 0.25, 'off', 'off')
+  assert.equal(disabled.messages.at(-1).content, '打开第1条来源')
+  assert.equal(disabled.tools, undefined)
+  const usage = {
+    prompt_tokens: 1000,
+    completion_tokens: 250,
+    server_tool_use: { tool_search: 4, tool_fetch: 3 },
+  }
+  const m = { reason: '', usage }
+  feed(m, { delta: { server_tool_calls: [{ index: 0, calls: [search, read] }] } })
+  assert.equal(price(m).total, 0.002)
+  assert.equal(price(m).rows.length, 3)
+})
 test('concurrent reads retain citation order even when responses arrive backwards', () => {
   const m = { reason: '' }
   const calls = [page, { url: 'https://example.org/', title: '第二页' }].map((ref, i) => ({

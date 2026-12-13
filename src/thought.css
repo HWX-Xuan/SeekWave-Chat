@@ -73,8 +73,29 @@ details[open] > .toolStep > svg:last-child {
 .traceProse .prose :is(p, ul, ol, blockquote) {
   margin-block: 0.55em;
 }
-.traceProse .prose :is(p, li) {
+.traceProse .prose p {
   white-space: pre-line;
+}
+/* Markdown inserts newlines around block children of loose lists. Collapse
+   them on the list item so its marker shares the first paragraph's line. */
+.traceProse .prose li {
+  white-space: normal;
+}
+.traceProse .prose li > :is(p, ol, ul) {
+  margin-block: 0;
+}
+.traceProse .prose li > :is(p, ol, ul) + :is(p, ol, ul),
+.traceProse .prose li + li {
+  margin-block-start: 0.28em;
+}
+.traceProse .prose li > :first-child {
+  margin-top: 0;
+}
+.traceProse .prose li > :last-child {
+  margin-bottom: 0;
+}
+.traceProse .prose li > :is(ol, ul) {
+  padding-inline-start: 1.25em;
 }
 .traceProse .prose :is(strong, h1, h2, h3, h4, h5, h6) {
   color: color-mix(in srgb, var(--muted) 36%, var(--fg));

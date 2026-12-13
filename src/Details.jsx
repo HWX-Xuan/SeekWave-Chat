@@ -20,6 +20,12 @@ export function Bill({ m }) {
         {tr('时段」Flash 价格估算')}
         {!m.sentAt ? tr('（无请求时间，采用空闲价）') : ''}
       </p>
+      {!!(m.webEvents?.length || m.sources?.length || m.usage?.server_tool_use) && (
+        <p>{tr('模型调用搜索和抓取工具不另收费，网页内容按 Token 计费。')}</p>
+      )}
+      {!!(m.searchCount || m.fetchCount) && (
+        <p>{tr('本轮还使用了独立 API，以下按成功次数单独计费。')}</p>
+      )}
       <div>
         {bill.rows.map(([name, n, p, call]) => (
           <section key={tr(name)}>

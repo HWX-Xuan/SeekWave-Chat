@@ -140,6 +140,7 @@ function App() {
     [loadingPhotos, loading] = useState(false),
     [effort, setEffort] = usePref('effort', localStorage.thinking === 'true' ? 0.75 : 0),
     [mode, setMode] = usePref('searchMode', 'off'),
+    [standalone, setStandalone] = usePref('standaloneWeb', false),
     [frequency, setFrequency] = usePref('frequency', localStorage.gen === 'false' ? 'off' : 'natural'),
     [autoUpdate, setAutoUpdate] = usePref('autoUpdate', false),
     [usage, setUsage] = usePref('usage', false)
@@ -442,7 +443,7 @@ function App() {
         wait(false)
         if (auto && !error) speak(clean(answer.content))
       },
-      webPlan(prior, mode),
+      standalone === true ? webPlan(prior, mode) : undefined,
     )
   }
   const replyRef = useRef()
@@ -953,7 +954,7 @@ function App() {
               }}
             />
             <div className="options">
-              <Modes {...{ effort, setEffort, mode, setMode, menu, popup }} />
+              <Modes {...{ effort, setEffort, mode, setMode, standalone, setStandalone, menu, popup }} />
               <span />
               <Icon name="更多" go={() => show('更多')}>
                 <CirclePlus />

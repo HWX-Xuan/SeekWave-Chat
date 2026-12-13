@@ -6,7 +6,7 @@ import { service, native } from './transport'
 
 const searchNames = ['搜索关闭', '智能搜索', '联网搜索']
 const searchKeys = ['off', 'auto', 'web']
-export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
+export function Modes({ effort, setEffort, mode, setMode, standalone, setStandalone, menu, popup }) {
   const index = searchKeys.indexOf(mode)
   const timer = useRef(),
     held = useRef(false)
@@ -83,8 +83,8 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
                         {
                           [
                             tr('只使用对话上下文'),
-                            tr('明确查询先查，其余由模型决定'),
-                            tr('每次先联网查询，再回答'),
+                            tr('由模型判断是否需要联网'),
+                            tr('要求模型先查阅网页再回答'),
                           ][i]
                         }
                       </small>
@@ -92,7 +92,13 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
                     {i === index && <Check />}
                   </button>
                 ))}
-                <p>{tr('独立搜索和抓取每次成功各计 0.005 元，网页正文会增加输入用量。')}</p>
+                <p>{tr('模型调用搜索和抓取工具不另收费，网页内容按 Token 计费。')}</p>
+                <Toggle label="额外调用独立 API" value={standalone} change={setStandalone} />
+                <p>
+                  {tr(
+                    '开启后，客户端会在联网时按需预查。独立搜索和抓取每次成功各收 0.005 元，另计 Token。',
+                  )}
+                </p>
               </>
             )}
             {menu === 'think' && (
@@ -258,7 +264,7 @@ export function Usage({ data }) {
   )
 }
 const releasePage = 'https://github.com/HWX-Xuan/SeekWave-Chat/releases'
-export const version = '0.3.5'
+export const version = '0.3.6'
 export function newer(tag, base = version) {
   if (!/^v\d+\.\d+\.\d+$/.test(tag)) return false
   const a = tag.slice(1).split('.'),

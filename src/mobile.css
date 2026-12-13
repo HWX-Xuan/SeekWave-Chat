@@ -215,6 +215,19 @@ footer .down {
   padding: 14px 16px;
   animation: arrive 0.19s var(--ease);
 }
+.searchMenu .modeCard {
+  max-height: calc(100% - 96px);
+  overflow-y: auto;
+}
+.searchMenu .switchRow {
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 12px 4px 0;
+  font-size: 0.92rem;
+}
+.searchMenu .switchRow i {
+  flex-shrink: 0;
+}
 .modeMask.custom {
   align-items: center;
   background: #0007;

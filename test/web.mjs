@@ -59,10 +59,18 @@ try {
   const head = page.locator('.thoughtHead').first()
   await send('阅读 https://example.org/article?a=1，核对文中说法')
   await page.waitForFunction(() => window.body)
-  assert.deepEqual(await page.evaluate(() => window.calls), [
-    ['fetch', { url: 'https://example.org/article?a=1' }],
+  assert.deepEqual(await page.evaluate(() => window.calls), [])
+  assert.deepEqual(await page.evaluate(() => window.body.tools.map((t) => t.type)), [
+    'deepseek_web_search',
+    'deepseek_read_url',
   ])
-  assert.match(await page.evaluate(() => window.body.messages.at(-1).content), /独立接口返回的正文/)
+  const read = {
+    id: 'first',
+    action: { type: 'read_link', url: 'https://example.org/article?a=1' },
+    page: { url: 'https://example.org/article?a=1', title: '原文' },
+    status: 'completed',
+  }
+  await part({}, { type: 'call_completed', step: 0, call: read })
   const trace = page.locator('.traceProse').first()
   await part({ reasoning_content: '先**看原' })
   await trace.locator('strong').waitFor()
@@ -122,6 +130,19 @@ try {
   }
   await pinned()
   await shot('web-sticky')
+  await head.click()
+  await page.locator('.peek.clipped').waitFor()
+  await part({ reasoning_content: '继续更新预览。' })
+  assert.ok(
+    await page
+      .locator('.peek')
+      .evaluate(
+        (x) => x.clientHeight > 0 && Math.abs(x.scrollHeight - x.scrollTop - x.clientHeight) < 2,
+      ),
+  )
+  await head.click()
+  await page.locator('.scroll').evaluate((x) => (x.scrollTop = 520))
+  await pinned()
   await part({ content: '已经核对原文。'.repeat(160) })
   await part({
     server_tool_calls: [
@@ -140,6 +161,43 @@ try {
   await formatted()
   assert.equal(await actions.count(), 3)
   await head.click()
+  await page.getByRole('button', { name: '智能搜索', exact: true }).click({ delay: 510 })
+  await page.locator('.modeOption').last().click()
+  await send('打开第 2 条来源')
+  await page.waitForFunction(() =>
+    window.body?.messages.at(-1).content.includes('https://news.example.com/post'),
+  )
+  assert.deepEqual(await page.evaluate(() => window.calls), [])
+  await part({
+    reasoning_content:
+      '1. **分析用户输入**：\n\n   - 用户提供了 GitHub 仓库链接。\n\n   - 查看说明。\n\n2. **核对信息**：\n\n   - 验证来源。',
+  })
+  await page.locator('.thoughtHead').last().click()
+  async function checkList() {
+    const metrics = await page
+      .locator('.traceProse')
+      .last()
+      .evaluate((el) => {
+        const rect = (s) => el.querySelector(s).getBoundingClientRect()
+        return [
+          rect('strong').top - rect('li').top,
+          rect('ul li p').top - rect('strong').bottom,
+          rect('ul li:nth-child(2) p').top - rect('ul li p').bottom,
+        ]
+      })
+    assert.ok(
+      metrics.every((n) => n >= 0 && n < 14),
+      String(metrics),
+    )
+  }
+  await checkList()
+  await part({ content: '已核实。' })
+  await page.evaluate(() => window.done())
+  await checkList()
+  await page.locator('.thoughtHead').last().click()
+  await page.getByRole('button', { name: '联网搜索', exact: true }).click({ delay: 510 })
+  await page.getByRole('switch', { name: '额外调用独立 API' }).click()
+  await page.locator('.modeOption').nth(1).click()
   await send('看 https://example.org/empty')
   await page.waitForFunction(() => window.body?.messages.at(-1).content.includes('fetchFailed'))
   await page.getByText('浏览失败').waitFor()

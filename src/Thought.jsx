@@ -1,5 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Children, memo, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronsUpDown, ChevronRight, Search, FileText, FileSearch, Link2 } from 'lucide-react'
+import { Boundary, Prose } from './Cards'
+import { normalizeReply } from './plain'
 import { timeline, webUrl } from './web.js'
 import { tr, english } from './locale'
 
@@ -71,25 +73,89 @@ function Activity({ item, sources, expand }) {
 }
 
 // Only animate newly arrived text. Keep the settled prefix in one text node.
-function Prose({ text, live }) {
-  const last = useRef(0)
+const AnimatedText = memo(function AnimatedText({ text }) {
+  const previous = useRef('')
   const runs = useRef([])
-  const start = last.current
-  const tail = live ? runs.current.slice(text.length > start ? -6 : 0) : []
-  if (live && text.length > start) tail.push({ at: start, value: text.slice(start) })
+  // Markdown can turn a text suffix into a new element as a delimiter closes.
+  const start = text.startsWith(previous.current) ? previous.current.length : 0
+  const tail = start ? runs.current.slice(-6) : []
+  if (text.length > start) tail.push({ at: start, value: text.slice(start) })
   useLayoutEffect(() => {
-    last.current = text.length
+    previous.current = text
     runs.current = tail
-  }, [text, live])
+  }, [text])
   return (
-    <div className="traceStep traceProse">
+    <>
       {text.slice(0, tail[0]?.at ?? text.length)}
       {tail.map((x) => (
-        <span key={x.at}>{x.value}</span>
+        <span className="thoughtRun" key={x.at}>
+          {x.value}
+        </span>
       ))}
+    </>
+  )
+})
+const liveComponents = Object.fromEntries(
+  ['p', 'strong', 'em', 'li'].map((Tag) => [
+    Tag,
+    ({ node, children, ...props }) => (
+      <Tag {...props}>
+        {Children.map(children, (child) =>
+          typeof child === 'string' ? <AnimatedText text={child} /> : child,
+        )}
+      </Tag>
+    ),
+  ]),
+)
+
+// CommonMark can leave **“引用”** literal between CJK characters. Work on
+// unparsed text only so code, math and properly parsed emphasis stay intact.
+function thoughtFormatting({ live }) {
+  return (tree) => {
+    function visit(node, last) {
+      if (!node.children) return
+      const output = []
+      for (const [i, child] of node.children.entries()) {
+        const end = last && i === node.children.length - 1
+        if (child.type !== 'text' || !child.value.includes('**')) {
+          visit(child, end)
+          output.push(child)
+          continue
+        }
+        const value = child.value
+        const plain = (value) => ({ type: 'text', value })
+        const bold = (value) => ({ type: 'strong', children: [plain(value)] })
+        let pos = 0
+        for (const m of value.matchAll(/\*\*([^*\n]+?)\*\*/g)) {
+          if (m.index > pos) output.push(plain(value.slice(pos, m.index)))
+          output.push(bold(m[1]))
+          pos = m.index + m[0].length
+        }
+        const rest = value.slice(pos)
+        const partial = live && end && /\*\*([^\s*][^*\n]*)?\*?$/.exec(rest)
+        if (partial) {
+          if (partial.index) output.push(plain(rest.slice(0, partial.index)))
+          if (partial[1]) output.push(bold(partial[1]))
+        } else if (rest) output.push(plain(rest))
+      }
+      node.children = output
+    }
+    visit(tree, true)
+  }
+}
+const ThoughtText = memo(function ThoughtText({ text, live }) {
+  return (
+    <div className="traceStep traceProse">
+      <Boundary fallback={<div className="plain">{text}</div>}>
+        <Prose
+          value={normalizeReply(text)}
+          overrides={live ? liveComponents : undefined}
+          extraRemark={[thoughtFormatting, { live }]}
+        />
+      </Boundary>
     </div>
   )
-}
+})
 export function Thought({ m, active }) {
   const [open, setOpen] = useState(null)
   const [overflow, setOverflow] = useState(false)
@@ -139,7 +205,7 @@ export function Thought({ m, active }) {
         >
           {steps.map((item, i) =>
             item.kind === 'text' ? (
-              <Prose key={item.key} live={active && i === steps.length - 1} text={item.value} />
+              <ThoughtText key={item.key} live={active && i === steps.length - 1} text={item.value} />
             ) : (
               <Activity
                 key={item.key}

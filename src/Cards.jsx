@@ -19,7 +19,7 @@ import { repair } from './repair'
 import Plot from './Plot'
 import { CodeBlock } from './primitives'
 setGenuiAssetBase('./engines/')
-class Boundary extends Component {
+export class Boundary extends Component {
   state = { broken: false }
   static getDerivedStateFromError() {
     return { broken: true }
@@ -242,12 +242,12 @@ const components = {
     />
   ),
 }
-const Prose = memo(({ value }) => (
+export const Prose = memo(({ value, overrides, extraRemark }) => (
   <div className="prose">
     <Markdown
-      components={components}
+      components={overrides ? { ...components, ...overrides } : components}
       skipHtml
-      remarkPlugins={[gfm, math]}
+      remarkPlugins={extraRemark ? [gfm, math, extraRemark] : [gfm, math]}
       rehypePlugins={[[katex, { trust: false, throwOnError: false }]]}
     >
       {formulas(value).replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`|<svg\b[^]*?<\/svg>/gi, (svg) =>

@@ -1,9 +1,10 @@
+import { tr } from './locale'
 import { useEffect, useState, useRef } from 'react'
 import { Atom, Globe, Check, Zap, SlidersHorizontal, RefreshCw, ExternalLink } from 'lucide-react'
 import { levels, effortFor } from './model'
 import { service, native } from './transport'
 
-export const searchNames = ['搜索关闭', '智能搜索', '联网搜索']
+const searchNames = ['搜索关闭', '智能搜索', '联网搜索']
 const searchKeys = ['off', 'auto', 'web']
 export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
   const index = searchKeys.indexOf(mode)
@@ -23,14 +24,14 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
     <>
       <button
         className={'chip ' + (!effort ? '' : effort === 1 ? 'ultra' : effort >= 0.75 ? 'strong' : 'on')}
-        aria-label="思考强度"
+        aria-label={tr('思考强度')}
         onClick={() => popup('think')}
       >
         <Atom />
-        {effort ? (current === '自定义' ? Number(effort.toFixed(3)) : current) : '深度思考'}
+        {effort ? (current === '自定义' ? Number(effort.toFixed(3)) : current) : tr('深度思考')}
       </button>
       <button
-        aria-label={searchNames[index]}
+        aria-label={tr(searchNames[index])}
         className={'chip ' + ['', 'on', 'strong'][index]}
         onPointerDown={() => {
           held.current = false
@@ -55,7 +56,7 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
         }}
       >
         <Globe />
-        {searchNames[index]}
+        {tr(searchNames[index])}
       </button>
       {menu && (
         <div
@@ -68,7 +69,7 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
               <>
                 {searchNames.map((label, i) => (
                   <button
-                    key={label}
+                    key={tr(label)}
                     className={'modeOption ' + (i === index ? 'picked' : '')}
                     onClick={() => {
                       setMode(searchKeys[i])
@@ -77,19 +78,21 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
                   >
                     <Globe />
                     <div>
-                      {label}
+                      {tr(label)}
                       <small>
                         {
-                          ['只使用对话上下文', '明确查询先查，其余由模型决定', '每次先联网查询，再回答'][
-                            i
-                          ]
+                          [
+                            tr('只使用对话上下文'),
+                            tr('明确查询先查，其余由模型决定'),
+                            tr('每次先联网查询，再回答'),
+                          ][i]
                         }
                       </small>
                     </div>
                     {i === index && <Check />}
                   </button>
                 ))}
-                <p>独立搜索按次计费，网页内容会增加输入用量。</p>
+                <p>{tr('独立搜索按次计费，网页内容会增加输入用量。')}</p>
               </>
             )}
             {menu === 'think' && (
@@ -97,10 +100,10 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
                 <div className="effortTop">
                   <Zap />
                   <strong>
-                    {current}
+                    {tr(current)}
                     {current === '自定义' ? ' · ' + effort : ''}
                   </strong>
-                  <button aria-label="完成选择" onClick={() => popup('')}>
+                  <button aria-label={tr('完成选择')} onClick={() => popup('')}>
                     <Check />
                   </button>
                 </div>
@@ -122,7 +125,7 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
                     </div>
                   )}
                   <input
-                    aria-label="思考滑杆"
+                    aria-label={tr('思考滑杆')}
                     type="range"
                     min={0}
                     max={1}
@@ -145,7 +148,7 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
                     popup('custom')
                   }}
                 >
-                  <SlidersHorizontal /> 自定义 <span>effort {effort}</span>
+                  <SlidersHorizontal /> {tr('自定义')} <span>effort {effort}</span>
                 </button>
               </div>
             )}
@@ -159,8 +162,8 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
                   }
                 }}
               >
-                <strong>自定义思考强度</strong>
-                <p>输入 0 到 1 之间的数值。0 关闭思考，其余值映射到最近的开启档位。</p>
+                <strong>{tr('自定义思考强度')}</strong>
+                <p>{tr('输入 0 到 1 之间的数值。0 关闭思考，其余值映射到最近的开启档位。')}</p>
                 <input
                   className="key"
                   type="number"
@@ -175,12 +178,14 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => enter(e.target.value)}
                 />
-                <p>请求档位 {effortFor(+custom)} · 官方将 medium 按 high 执行</p>
+                <p>
+                  {tr('请求档位')} {effortFor(+custom)} {tr('· 官方将 medium 按 high 执行')}
+                </p>
                 <div className="formActions">
                   <button type="button" onClick={() => popup('think')}>
-                    取消
+                    {tr('取消')}
                   </button>
-                  <button className="link">确定</button>
+                  <button className="link">{tr('确定')}</button>
                 </div>
               </form>
             )}
@@ -194,7 +199,7 @@ export function Modes({ effort, setEffort, mode, setMode, menu, popup }) {
 export function Toggle({ label, value, change }) {
   return (
     <button className="row switchRow" role="switch" aria-checked={value} onClick={() => change(!value)}>
-      <span>{label}</span>
+      <span>{tr(label)}</span>
       <i />
     </button>
   )
@@ -202,13 +207,13 @@ export function Toggle({ label, value, change }) {
 export function Balance({ connected }) {
   const [status, set] = useState('')
   function refresh() {
-    if (!connected) return set('请先设置 API Key')
-    set('正在查询…')
+    if (!connected) return set(tr('请先设置 API Key'))
+    set(tr('正在查询…'))
     service('balance')
       .then((r) =>
         set(
           r.balance_infos?.map((b) => b.currency + ' ' + b.total_balance).join(' · ') ||
-            '暂无可用余额信息',
+            tr('暂无可用余额信息'),
         ),
       )
       .catch((e) => set(e.message))
@@ -218,20 +223,20 @@ export function Balance({ connected }) {
     <>
       <section className="balancePanel">
         <div>
-          可用余额{' '}
-          <button onClick={refresh} aria-label="刷新余额">
+          {tr('可用余额')}{' '}
+          <button onClick={refresh} aria-label={tr('刷新余额')}>
             <RefreshCw />
           </button>
         </div>
-        <strong>{status}</strong>
+        <strong>{tr(status)}</strong>
         <button
           className="primary"
           onClick={() => window.openLink('https://platform.deepseek.com/top_up')}
         >
-          前往 DeepSeek 官方充值 <ExternalLink />
+          {tr('前往 DeepSeek 官方充值')} <ExternalLink />
         </button>
       </section>
-      <p>余额从官方 API 实时查询。充值在浏览器中进行。</p>
+      <p>{tr('余额从官方 API 实时查询。充值在浏览器中进行。')}</p>
     </>
   )
 }
@@ -240,14 +245,14 @@ export function Usage({ data }) {
   const hit = data.prompt_cache_hit_tokens ?? data.prompt_tokens_details?.cached_tokens
   const miss = data.prompt_cache_miss_tokens ?? (Number.isFinite(hit) ? data.prompt_tokens - hit : null)
   const items = [
-    ['缓存命中输入', hit],
-    ['未命中输入', miss],
-    ['输入', hit == null && miss == null ? data.prompt_tokens : null],
-    ['输出', data.completion_tokens],
+    [tr('缓存命中输入'), hit],
+    [tr('未命中输入'), miss],
+    [tr('输入'), hit == null && miss == null ? data.prompt_tokens : null],
+    [tr('输出'), data.completion_tokens],
   ].filter((x) => Number.isFinite(x[1]))
   return (
     <div className="usage">
-      本次消耗 {data.total_tokens} tokens
+      {tr('本次消耗')} {data.total_tokens} tokens
       {items.length ? '（' + items.map((x) => x.join(' ')).join(' · ') + '）' : ''}
     </div>
   )
@@ -257,13 +262,15 @@ export function Sources({ m }) {
     return (
       <div className="searching">
         <Globe />
-        正在联网检索…
+        {tr('正在联网检索…')}
       </div>
     )
   if (m.sources?.length)
     return (
       <details className="sources">
-        <summary>搜索到 {m.sources.length} 个网页</summary>
+        <summary>
+          {tr('搜索到')} {m.sources.length} {tr('个网页')}
+        </summary>
         {m.sources.map((r, i) => (
           <button key={r.url} onClick={() => window.openLink(r.url)}>
             [{i + 1}] {r.title}
@@ -271,11 +278,11 @@ export function Sources({ m }) {
         ))}
       </details>
     )
-  if (m.searchFailed) return <div className="error">未取得网页结果</div>
+  if (m.searchFailed) return <div className="error">{tr('未取得网页结果')}</div>
   return null
 }
 const releasePage = 'https://github.com/HWX-Xuan/SeekWave-Chat/releases'
-export const version = '0.3.1'
+export const version = '0.3.2'
 export function newer(tag, base = version) {
   if (!/^v\d+\.\d+\.\d+$/.test(tag)) return false
   const a = tag.slice(1).split('.'),
@@ -288,11 +295,11 @@ export function useUpdates(enabled, toast) {
     [update, found] = useState(null)
   function install(asset) {
     if (!native || !asset.digest?.match(/^sha256:[a-f0-9]{64}$/i)) return window.openLink(releasePage)
-    toast('正在下载更新，校验后将请求系统确认')
+    toast(tr('正在下载更新，校验后将请求系统确认'))
     native.upgrade(asset.version, asset.digest.slice(7))
   }
   function check(auto = false) {
-    set('正在检查…')
+    set(tr('正在检查…'))
     service('updates')
       .then((rows) => {
         const candidates = rows
@@ -303,7 +310,7 @@ export function useUpdates(enabled, toast) {
           if (!asset) continue
           const result = { version: row.tag_name.slice(1), digest: asset.digest }
           found(result)
-          set('发现新版本 ' + row.tag_name)
+          set(tr('发现新版本 ') + row.tag_name)
           if (
             auto &&
             localStorage.autoUpdate === 'true' &&
@@ -313,9 +320,9 @@ export function useUpdates(enabled, toast) {
             install(result)
           return
         }
-        set('已是最新版本')
+        set(tr('已是最新版本'))
       })
-      .catch(() => set('检查失败，请稍后重试'))
+      .catch(() => set(tr('检查失败，请稍后重试')))
   }
   useEffect(() => {
     if (!enabled || !native) return

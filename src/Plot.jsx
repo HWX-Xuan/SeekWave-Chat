@@ -1,3 +1,4 @@
+import { tr } from './locale'
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Maximize2, Minimize2, RotateCcw, Plus, Minus, Eye, EyeOff, Undo2 } from 'lucide-react'
@@ -107,14 +108,14 @@ export default function Plot({ node }) {
   const body = (
     <section className={'graph ' + (full ? 'expanded' : '')}>
       <div className="graphTitle">
-        {node.title || '函数图像'}
-        <button aria-label={full ? '收起图像' : '放大图像'} onClick={() => expand(!full)}>
+        {node.title || tr('函数图像')}
+        <button aria-label={full ? tr('收起图像') : tr('放大图像')} onClick={() => expand(!full)}>
           {full ? <Minimize2 /> : <Maximize2 />}
         </button>
       </div>
       <div className="chart">
         <svg
-          aria-label="函数坐标系"
+          aria-label={tr('函数坐标系')}
           viewBox={'0 0 320 ' + H}
           preserveAspectRatio="none"
           onPointerDown={down}
@@ -162,7 +163,7 @@ export default function Plot({ node }) {
       </div>
       <div className="graphTools">
         <button
-          aria-label="重置"
+          aria-label={tr('重置')}
           onClick={() => {
             remember()
             set(start)
@@ -172,15 +173,15 @@ export default function Plot({ node }) {
           <RotateCcw />
         </button>
         <span />
-        <button aria-label="缩小" onClick={() => zoom(1.4, 1.4)}>
+        <button aria-label={tr('缩小')} onClick={() => zoom(1.4, 1.4)}>
           <Minus />
         </button>
-        <button aria-label="放大" onClick={() => zoom(0.72, 0.72)}>
+        <button aria-label={tr('放大')} onClick={() => zoom(0.72, 0.72)}>
           <Plus />
         </button>
         <button onClick={() => zoom(0.72, 1)}>↔ X</button>
         <button onClick={() => zoom(1, 0.72)}>↕ Y</button>
-        <button aria-label="退回" onClick={() => set(prev.current.pop() || start)}>
+        <button aria-label={tr('退回')} onClick={() => set(prev.current.pop() || start)}>
           <Undo2 />
         </button>
       </div>
@@ -195,7 +196,7 @@ export default function Plot({ node }) {
             {off.includes(i) ? <EyeOff /> : <Eye />}
             {label || expr}
             {!fn
-              ? ' · 无法解析'
+              ? tr(' · 无法解析')
               : cursor !== null
                 ? '  (' + fmt(cursor) + ', ' + fmt(fn(cursor)) + ')'
                 : ''}

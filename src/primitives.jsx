@@ -1,18 +1,19 @@
+import { tr } from './locale'
 import { Copy } from 'lucide-react'
 export async function writeClipboard(text) {
   if (window.Mobile) window.Mobile.copy(text)
   else await navigator.clipboard.writeText(text)
-  window.notice?.('已复制')
+  window.notice?.(tr('已复制'))
   return true
 }
 export function CodeBlock({ code, lang }) {
   return (
     <div className="code">
       <div>
-        {lang || '文本'}
+        {lang || tr('文本')}
         <button onClick={() => writeClipboard(code)}>
           <Copy size={15} />
-          复制
+          {tr('复制')}
         </button>
       </div>
       <pre>{code}</pre>

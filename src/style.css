@@ -272,7 +272,7 @@ footer {
 .composer:focus-within {
   border-color: color-mix(in srgb, var(--blue) 40%, var(--line));
 }
-textarea[aria-label='消息'] {
+.composer > textarea {
   width: 100%;
   display: block;
   resize: none;

@@ -1,3 +1,4 @@
+import { tr } from './locale'
 import { Component, memo, useMemo, useState } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
@@ -132,12 +133,12 @@ function Card({ raw, slot, reply, partial }) {
   const pending = (
     <div className="building">
       <i />
-      正在绘制交互卡片…
+      {tr('正在绘制交互卡片…')}
     </div>
   )
   const fallback = (
     <details className="fallback">
-      <summary>卡片格式不完整，查看原文</summary>
+      <summary>{tr('卡片格式不完整，查看原文')}</summary>
       <CodeBlock code={raw} lang="json" />
     </details>
   )
@@ -146,7 +147,7 @@ function Card({ raw, slot, reply, partial }) {
     return units.map(({ n, lab, children, spec }, i) => {
       const id = i === 0 ? key : key + '.' + i
       return (
-        <Boundary key={id} fallback={<small>已移除 1 个组件</small>}>
+        <Boundary key={id} fallback={<small>{tr('已移除 1 个组件')}</small>}>
           {lab ||
             (n ? (
               <Rich n={n} Prose={Prose} Photo={Photo}>
@@ -171,7 +172,7 @@ function Card({ raw, slot, reply, partial }) {
       <GenuiActionContext.Provider
         value={(action, payload = {}) => {
           if (Array.isArray(payload.selected))
-            return reply(action + '\n我选择了' + payload.selected.join('、') + '。')
+            return reply(action + '\n' + tr('我选择了') + payload.selected.join('、') + '。')
           const { type } = payload
           reply(
             action + (type === 'button' ? '' : '\n' + JSON.stringify(payload)),
@@ -184,7 +185,9 @@ function Card({ raw, slot, reply, partial }) {
       {partial ? (
         pending
       ) : data.removed > 0 ? (
-        <small className="discard">已移除 {data.removed} 个组件</small>
+        <small className="discard">
+          {tr('已移除')} {data.removed} {tr('个组件')}
+        </small>
       ) : null}
     </div>
   )
@@ -192,11 +195,12 @@ function Card({ raw, slot, reply, partial }) {
 export function Photo({ src, alt }) {
   const [allow, set] = useState(false),
     [bad, error] = useState(false)
-  if (!src || bad || !/^https:\/\/|^data:image\//.test(src)) return <span>{alt || '图片不可用'}</span>
+  if (!src || bad || !/^https:\/\/|^data:image\//.test(src))
+    return <span>{alt || tr('图片不可用')}</span>
   if (!allow && src.startsWith('https:'))
     return (
       <button className="remote" onClick={() => set(true)}>
-        加载图片 · {alt || '查看原图'}
+        {tr('加载图片 ·')} {alt || tr('查看原图')}
       </button>
     )
   return (
@@ -204,7 +208,7 @@ export function Photo({ src, alt }) {
       className="pic"
       loading="lazy"
       src={src}
-      alt={alt || '预览图片'}
+      alt={alt || tr('预览图片')}
       onError={() => error(true)}
       onClick={() => window.zoomImage(src)}
     />
@@ -223,7 +227,7 @@ const components = {
       if (image)
         return <img className="vector" alt={alt} src={image} onClick={() => window.zoomImage(image)} />
     } catch {}
-    return <small>图形不可用</small>
+    return <small>{tr('图形不可用')}</small>
   },
   a: ({ href, children }) => (
     <button className="link" onClick={() => href?.startsWith('https://') && window.openLink(href)}>
@@ -255,14 +259,29 @@ const Prose = memo(({ value }) => (
     </Markdown>
   </div>
 ))
-export const Answer = memo(function Answer({ content, id, busy, reply }) {
+export const Answer = memo(function Answer({ content, id, busy, reply, compact }) {
   const blocks = []
+  let cardCount = 0
   let start = 0
   const fence = /^ {0,3}```(?:json\s+)?dsh-ui[ \t]*\r?\n([\s\S]*?)(^ {0,3}```[ \t]*\r?$|(?![\s\S]))/gm
   for (const m of content.matchAll(fence)) {
     const k = id + '-' + m.index
     blocks.push(<Prose key={k + 'p'} value={content.slice(start, m.index)} />)
-    blocks.push(<Card key={k} raw={m[1]} slot={k} reply={reply} partial={!m[2] && busy} />)
+    const card = <Card key={k} raw={m[1]} slot={k} reply={reply} partial={!m[2] && busy} />
+    if (compact && cardCount > 0) {
+      const label = /"type"\s*:\s*"quiz"/.test(m[1])
+        ? tr('展开自测')
+        : /"type"\s*:\s*"(button|choices)"/.test(m[1])
+          ? tr('查看后续选项')
+          : tr('展开补充交互')
+      blocks.push(
+        <details className="extraCard" key={k}>
+          <summary>{label}</summary>
+          {card}
+        </details>,
+      )
+    } else blocks.push(card)
+    cardCount++
     start = m.index + m[0].length
   }
   return (

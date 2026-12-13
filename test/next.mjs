@@ -108,6 +108,27 @@ try {
   await page.locator('.discard').scrollIntoViewIfNeeded()
   await shot('live')
   assert.equal(await page.locator('.viewer').count(), 0)
+  await named('新对话')
+  await input.fill('复习线性代数')
+  await named('发送')
+  await part({
+    content:
+      '先试一试面积变化。\n\n```dsh-ui\n{"items":[{"type":"matrix2","values":[2,1,0,2]}]}\n```\n\n```dsh-ui\n{"items":[{"type":"text","content":"其他内容"}]}\n```',
+  })
+  await page.evaluate(() => window.done())
+  await page.getByText('det A = 4').waitFor()
+  await page.locator('.matrixLab input').first().press('ArrowLeft')
+  await page.getByText('det A = 3.8').waitFor()
+  await shot('matrix')
+  assert.equal(await page.getByText('其他内容').isVisible(), false)
+  await page.getByText('展开补充交互').click()
+  await page.getByText('其他内容').waitFor()
+  // Target the reply, independent of scrolling when the second card opened.
+  // A swipe over the matrix should move the vectors instead.
+  const paragraph = page.getByText('先试一试面积变化。', { exact: true })
+  await paragraph.scrollIntoViewIfNeeded()
+  const rect = await paragraph.boundingBox()
+  const y = rect.y + rect.height / 2
   const session = await page.context().newCDPSession(page)
   for (const [type, x] of [
     ['touchStart', 120],
@@ -115,7 +136,7 @@ try {
     ['touchMove', 265],
     ['touchEnd', 0],
   ])
-    await session.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 105 }] : [] })
+    await session.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y }] : [] })
   await page.locator('.shell.open').waitFor()
   assert.deepEqual(errors, [])
   console.log('multi image, crop, partial cards, math, mixed layout, gesture OK')

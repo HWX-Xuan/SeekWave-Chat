@@ -11,12 +11,17 @@
 <img width="23%" alt="线性变换实验" src="docs/demo7.png">
 </p>
 
+## English
+
+SeekWave Chat is an independent Android client for DeepSeek. Download the test APK from [Releases](https://github.com/HWX-Xuan/SeekWave-Chat/releases), then tap **English** at the top of the welcome screen or open **＋ → 设置 (Settings) → 语言 (Language) → English**. Try the offline examples or enter your own DeepSeek API key. API calls are billed by DeepSeek. Export your chats before uninstalling.
+
 ## 开始使用
 
 1. 从 [Releases](https://github.com/HWX-Xuan/SeekWave-Chat/releases) 下载测试 APK，或按下文自行构建。建议使用 Android 8 及以上和更新的 Android System WebView。
 2. 打开「体验交互卡片」可离线试用九个示例。日后可从输入框右下方的「＋ → 互动示例」进入。
-3. 点「连接 DeepSeek」，在手机上填入[自己的 API Key](https://platform.deepseek.com/api_keys)。保存后首次发送时验证。官方 API 按用量收费。
-4. 「＋ → 交互卡片频率」默认按需，复习、绘图、实验时优先给一个可操作的示例。结合最近两次回答减少连续出卡，明确要求再练一道或画图时可继续。判断复用当前请求，不额外调用模型。改为「高」可使用早期版本的频率，也可关闭。
+3. 未连接时可在首页顶部直接切换中文和英文。点「连接 DeepSeek」，在手机上填入[自己的 API Key](https://platform.deepseek.com/api_keys)。保存后首次发送时验证。官方 API 按用量收费。
+4. 「＋ → 交互卡片频率」默认按需，复习、绘图、实验时优先给一个可操作的示例。结合最近两次回答减少连续出卡，明确要求再练一道或画图时可继续。同一回答里多出的独立交互默认折叠。二阶矩阵实验可直接拖动列向量，观察行列式符号和面积。判断复用当前请求，不额外调用模型。改为「高」可使用早期版本的频率，也可关闭。
+5. 从「＋ → 设置 → 语言」选择简体中文、English 或跟随系统。默认中文，跟随系统时非中文环境使用英文。切换会保存在本机，已有聊天和导入的内容保留原文。新回复优先沿用你提问时的语言。
 
 ## 对话技巧
 

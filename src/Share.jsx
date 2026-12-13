@@ -1,9 +1,10 @@
+import { tr } from './locale'
 import { useState, useEffect, useRef } from 'react'
 import { Copy, Image, Share2, X, Check, Download } from 'lucide-react'
 import { writeClipboard } from './primitives'
 import { native } from './transport'
 function readable(m) {
-  if (m.role === 'user') return m.content + (m.image || m.images?.length ? '\n[图片]' : '')
+  if (m.role === 'user') return m.content + (m.image || m.images?.length ? '\n' + tr('[图片]') : '')
   return m.content
     .replace(/```(?:json\s+)?dsh-ui\s*([\s\S]*?)```/g, (_, raw) => {
       try {
@@ -13,13 +14,13 @@ function readable(m) {
               x.title ||
               x.question ||
               x.label ||
-              { gears: '齿轮实验', match: '配对练习' }[x.type] ||
-              '交互卡片',
+              { gears: tr('齿轮实验'), match: tr('配对练习') }[x.type] ||
+              tr('交互卡片'),
           )
           .map((s) => '【' + s + '】')
           .join('\n')
       } catch {
-        return '【交互卡片】'
+        return tr('交互卡片')
       }
     })
     .replace(/\*\*/g, '')
@@ -60,7 +61,7 @@ function makePng(messages) {
     const w = Math.max(...lines.map((l) => p.measureText(l).width), 15) + 50
     const block = { y, user, lines, w, h: lines.length * 43 + (user ? 24 : 0) }
     y += block.h + 25
-    if (y > 12300) throw Error('内容过长，请减少选择的对话组')
+    if (y > 12300) throw Error(tr('内容过长，请减少选择的对话组'))
     return block
   })
   c.height = y + 118
@@ -88,7 +89,7 @@ function makePng(messages) {
   p.fillText('SeekWave Chat', 45, y + 22)
   p.fillStyle = '#82899a'
   p.font = '20px sans-serif'
-  p.fillText('内容由 AI 生成，请仔细甄别', 45, y + 59)
+  p.fillText(tr('内容由 AI 生成，请仔细甄别'), 45, y + 59)
   return c.toDataURL('image/png')
 }
 export function Share({ messages, start, exit }) {
@@ -98,7 +99,9 @@ export function Share({ messages, start, exit }) {
   const focus = useRef()
   const included = groups.filter((g, i) => ids.includes(i)).flat()
   const text = () =>
-    included.map((m) => (m.role === 'user' ? '我' : 'SeekWave Chat') + '\n' + readable(m)).join('\n\n')
+    included
+      .map((m) => (m.role === 'user' ? tr('我') : 'SeekWave Chat') + '\n' + readable(m))
+      .join('\n\n')
   useEffect(() => {
     focus.current?.scrollIntoView({ block: 'start' })
   }, [])
@@ -120,26 +123,26 @@ export function Share({ messages, start, exit }) {
     else if (navigator.share) navigator.share({ text: text() }).catch(() => {})
     else writeClipboard(text())
   }
-  const count = '已选 ' + ids.length + ' 组'
+  const count = tr('已选 ') + ids.length + tr(' 组')
   return (
-    <div className="sharePage" role="dialog" aria-label="分享对话">
+    <div className="sharePage" role="dialog" aria-label={tr('分享对话')}>
       <div className="shareTop">
         {!url ? (
           <button onClick={() => set(ids.length === groups.length ? [] : groups.map((_, i) => i))}>
             <Mark checked={ids.length === groups.length} />
-            全选
+            {tr('全选')}
           </button>
         ) : (
-          <strong>图片预览</strong>
+          <strong>{tr('图片预览')}</strong>
         )}
         <span>{count}</span>
-        <button aria-label="关闭分享" onClick={() => window.closeShare()}>
+        <button aria-label={tr('关闭分享')} onClick={() => window.closeShare()}>
           <X />
         </button>
       </div>
       <div className="shareBody">
         {url ? (
-          <img alt="分享长图" src={url} />
+          <img alt={tr('分享长图')} src={url} />
         ) : (
           groups.map((g, i) => (
             <div
@@ -166,7 +169,7 @@ export function Share({ messages, start, exit }) {
         {url ? (
           <button className="primary" onClick={save}>
             <Download />
-            保存图片
+            {tr('保存图片')}
           </button>
         ) : (
           <>
@@ -185,19 +188,19 @@ export function Share({ messages, start, exit }) {
                 <i>
                   <Image />
                 </i>
-                生成图片
+                {tr('生成图片')}
               </button>
               <button disabled={!ids.length} onClick={share}>
                 <i>
                   <Share2 />
                 </i>
-                分享到应用
+                {tr('分享到应用')}
               </button>
               <button disabled={!ids.length} onClick={() => writeClipboard(text())}>
                 <i>
                   <Copy />
                 </i>
-                复制文本
+                {tr('复制文本')}
               </button>
             </div>
           </>

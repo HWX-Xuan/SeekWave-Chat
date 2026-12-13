@@ -124,7 +124,7 @@ footer .down {
 .editTitle svg {
   width: 18px;
 }
-.editing textarea[aria-label='消息'] {
+.editing textarea {
   min-height: 62px;
 }
 .switchRow {

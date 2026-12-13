@@ -1,3 +1,4 @@
+import { tr } from './locale'
 // Orthographic software projection for WebViews without a working WebGL context.
 import { loadGenuiAsset } from '../node_modules/@changfenhuang/dsh-genui/src/client/asset-loader.ts'
 const { sin, cos, PI } = Math
@@ -93,7 +94,7 @@ export async function mountScene(host, scene) {
     ctx = canvas.getContext('2d')
   host.style.position = 'relative'
   host.replaceChildren(canvas)
-  canvas.setAttribute('aria-label', scene.title || '三维模型')
+  canvas.setAttribute('aria-label', scene.title || tr('三维模型'))
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'
   const buttons = document.createElement('div')
   buttons.className = 'sceneViews'
@@ -174,10 +175,10 @@ export async function mountScene(host, scene) {
     paint()
   }
   for (const [label, x, y] of [
-    ['主视', 0, 0],
-    ['俯视', PI / 2, 0],
-    ['左视', 0, PI / 2],
-    ['复位', 0.38, -0.6],
+    [tr('主视'), 0, 0],
+    [tr('俯视'), PI / 2, 0],
+    [tr('左视'), 0, PI / 2],
+    [tr('复位'), 0.38, -0.6],
   ]) {
     const btn = document.createElement('button')
     btn.textContent = label

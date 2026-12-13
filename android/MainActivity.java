@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
                 Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType(accept.contains("image/")?"image/*":"*/*");
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);
-                try{startActivityForResult(i,1);}catch(Exception e){picker=null;cb.onReceiveValue(null);toast("未找到文件选择器");}
+                try{startActivityForResult(i,1);}catch(Exception e){picker=null;cb.onReceiveValue(null);toast(local("未找到文件选择器","File picker unavailable"));}
                 return true;
             }
         });
@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
     private void toast(String msg){runOnUiThread(()->Toast.makeText(this,msg,Toast.LENGTH_SHORT).show());}
     private void external(String url){
         if(!url.startsWith("https://"))return;
-        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){toast("无法打开链接");}
+        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){toast(local("无法打开链接","Cannot open link"));}
     }
     private void emit(String id,String type,String value){
         String script="window.receive?.("+JSONObject.quote(id)+","+JSONObject.quote(type)+","+JSONObject.quote(value)+")";
@@ -120,7 +120,10 @@ public class MainActivity extends Activity {
         c.init(Cipher.DECRYPT_MODE,secret(),new GCMParameterSpec(128,Base64.decode(prefs.getString("iv",""),Base64.NO_WRAP)));
         return new String(c.doFinal(Base64.decode(prefs.getString("key",""),Base64.NO_WRAP)),"UTF-8");
     }
+    private volatile boolean english;
+    private String local(String zh,String en){return english?en:zh;}
     private final class Bridge {
+        @JavascriptInterface public void language(String lang){english="en".equals(lang);}
         @JavascriptInterface public boolean configured(){return prefs.contains("key");}
         @JavascriptInterface public boolean saveKey(String value){
             try{
@@ -137,20 +140,20 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void share(String text){
             runOnUiThread(()->{
-                try{startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),"分享对话"));}
-                catch(Exception e){toast("未找到可分享的应用");}
+                try{startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text),local("分享对话","Share chat")));}
+                catch(Exception e){toast(local("未找到可分享的应用","No sharing apps available"));}
             });
         }
         @JavascriptInterface public void saveImage(String value){
-            if(value.length()>22000000){toast("图片过长，请分组保存");return;}
+            if(value.length()>22000000){toast(local("图片过长，请分组保存","Image too long. Save fewer turns at once."));return;}
             try{byte[] bytes=Base64.decode(value,Base64.DEFAULT);
                 runOnUiThread(()->{
                     sharePng=bytes;
                     try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("image/png").putExtra(Intent.EXTRA_TITLE,"SeekWave-"+System.currentTimeMillis()+".png"),5);}
-                    catch(Exception e){sharePng=null;toast("无法保存图片");}
+                    catch(Exception e){sharePng=null;toast(local("无法保存图片","Cannot save image"));}
                 });
-            }catch(Exception e){toast("无法生成图片");}
+            }catch(Exception e){toast(local("无法生成图片","Cannot generate image"));}
         }
         @JavascriptInterface public synchronized void upgrade(String version,String digest){
             if(fetching||!version.matches("[0-9]+\\.[0-9]+\\.[0-9]+")||!digest.matches("[a-fA-F0-9]{64}"))return;
@@ -166,20 +169,21 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void open(String url){runOnUiThread(()->external(url));}
         @JavascriptInterface public void copy(String text){runOnUiThread(()->{
-            ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("回答",text));
+            ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(local("回答","Reply"),text));
         });}
         @JavascriptInterface public void camera(){runOnUiThread(()->{
             try{startActivityForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE),4);}
-            catch(Exception e){toast("相机不可用，请从相册选择");}
+            catch(Exception e){toast(local("相机不可用，请从相册选择","Camera unavailable. Choose a photo instead."));}
         });}
         @JavascriptInterface public void listen(){runOnUiThread(()->{
             try{startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_PROMPT,"请说话"),2);}
-            catch(Exception e){toast("系统语音识别不可用，可使用输入法语音");}
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE,english?"en-US":"zh-CN")
+                .putExtra(RecognizerIntent.EXTRA_PROMPT,local("请说话","Speak now")),2);}
+            catch(Exception e){toast(local("系统语音识别不可用，可使用输入法语音","Voice recognition unavailable. Try keyboard dictation."));}
         });}
         @JavascriptInterface public void speak(String text){runOnUiThread(()->{
-            if(!ready){if(!text.isEmpty())toast("系统朗读不可用");return;}
+            if(!ready){if(!text.isEmpty())toast(local("系统朗读不可用","Read aloud unavailable"));return;}
             speech.stop();
             for(int i=0;i<text.length();i+=3000)
                 speech.speak(text.substring(i,Math.min(text.length(),i+3000)),TextToSpeech.QUEUE_ADD,null,"reply"+i);
@@ -188,7 +192,7 @@ public class MainActivity extends Activity {
             backup=json;
             try{startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/json").putExtra(Intent.EXTRA_TITLE,"SeekWave-"+System.currentTimeMillis()+".json"),3);}
-            catch(Exception e){backup=null;toast("无法选择保存位置");}
+            catch(Exception e){backup=null;toast(local("无法选择保存位置","Cannot choose a save location"));}
         });}
     }
     private void fetchService(String id,String kind,String payload){
@@ -247,9 +251,9 @@ public class MainActivity extends Activity {
                 try{
                     Intent i=new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://app.liuguang.chat.updates/update.apk"),"application/vnd.android.package-archive");
                     startActivity(i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-                }catch(Exception e){toast("请在 GitHub 发布页下载更新");}
+                }catch(Exception e){toast(local("请在 GitHub 发布页下载更新","Download the update from GitHub Releases"));}
             });
-        }catch(Exception e){toast("更新下载或校验失败，请在设置中重试");}
+        }catch(Exception e){toast(local("更新下载或校验失败，请在设置中重试","Download or verification failed. Retry in Settings."));}
         finally{if(c!=null)c.disconnect();fetching=false;}
     }
     public static class UpdateFile extends ContentProvider {
@@ -322,21 +326,21 @@ public class MainActivity extends Activity {
                 ByteArrayOutputStream out=new ByteArrayOutputStream();
                 bitmap.compress(Bitmap.CompressFormat.JPEG,92,out);
                 emit("","photo","data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP));
-                toast("已添加拍照预览，细节识别建议从相册选原图");
-            }else toast("未收到照片，请从相册选择");
+                toast(local("已添加拍照预览，细节识别建议从相册选原图","Camera preview added. Choose the original photo for more detail."));
+            }else toast(local("未收到照片，请从相册选择","No photo received. Try the photo picker."));
         }else if(code==5){
             byte[] png=sharePng;sharePng=null;
             if(ok&&png!=null)workers.execute(()->{
                 try(OutputStream o=getContentResolver().openOutputStream(data.getData(),"wt")){
-                    o.write(png);toast("图片已保存");
-                }catch(Exception e){toast("图片保存失败");}
+                    o.write(png);toast(local("图片已保存","Image saved"));
+                }catch(Exception e){toast(local("图片保存失败","Could not save image"));}
             });
         }else if(code==3){
             String saved=backup;backup=null;
             if(ok&&saved!=null)workers.execute(()->{
                 try(OutputStream o=getContentResolver().openOutputStream(data.getData(),"wt")){
-                    o.write(saved.getBytes("UTF-8"));toast("备份已保存");
-                }catch(Exception e){toast("备份写入失败");}
+                    o.write(saved.getBytes("UTF-8"));toast(local("备份已保存","Backup saved"));
+                }catch(Exception e){toast(local("备份写入失败","Could not save backup"));}
             });
         }
     }

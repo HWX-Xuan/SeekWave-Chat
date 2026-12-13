@@ -102,6 +102,7 @@ function convert(m, files, depth = 0) {
       elapsed: Number(m.elapsed) || undefined,
       sentAt: Number(m.sentAt) || undefined,
       searchCount: Number(m.searchCount) || undefined,
+      compact: m.compact === true,
       usage: m.usage,
       sources: Array.isArray(m.sources)
         ? m.sources

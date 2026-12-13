@@ -1,3 +1,4 @@
+import { tr } from './locale'
 import { useState } from 'react'
 import { CheckCircle2, Clock3, Circle } from 'lucide-react'
 import { compileMathExpr } from '../node_modules/@changfenhuang/dsh-genui/src/client/safe-math.ts'
@@ -23,13 +24,13 @@ function Graphic({ code }) {
     <img
       className="vector"
       src={src}
-      alt="示意图"
+      alt={tr('示意图')}
       onClick={(e) => {
         if (!e.currentTarget.closest('button')) window.zoomImage(src)
       }}
     />
   ) : (
-    <small>图形不可用</small>
+    <small>{tr('图形不可用')}</small>
   )
 }
 function Live({ n }) {
@@ -78,7 +79,7 @@ function VisualQuiz({ n, cell }) {
       </div>
       {picked >= 0 && (
         <p>
-          {n.options[picked].correct ? '回答正确' : '再想一想'}
+          {n.options[picked].correct ? tr('回答正确') : tr('再想一想')}
           {n.explanation ? ' · ' + n.explanation : ''}
         </p>
       )}

@@ -1,3 +1,4 @@
+import { tr } from './locale'
 import { useRef, useState } from 'react'
 import { ChevronDown, Crop, Check, X, Coins } from 'lucide-react'
 import { price } from './round'
@@ -7,8 +8,8 @@ export function Thought({ m, active }) {
   return (
     <div className="thought">
       <button aria-expanded={!!open} onClick={() => set(!open)}>
-        {active ? '正在思考' : '已思考'}
-        {!active && m.elapsed ? '（用时 ' + m.elapsed + ' 秒）' : ''}
+        {active ? tr('正在思考') : tr('已思考')}
+        {!active && m.elapsed ? tr('（用时 ') + m.elapsed + tr(' 秒）') : ''}
         <ChevronDown size={16} />
       </button>
       {(preview || open) && (
@@ -21,44 +22,52 @@ export function Thought({ m, active }) {
 }
 export function Bill({ m }) {
   const bill = price(m)
-  if (!bill) return <p>这条消息没有 API 用量记录，无法估算。</p>
+  if (!bill) return <p>{tr('这条消息没有 API 用量记录，无法估算。')}</p>
   return (
     <div className="bill">
       <h3>
         <Coins size={19} />
-        本轮预估费用 <strong>{bill.total.toFixed(8).replace(/0+$/, '').replace(/\.$/, '')} 元</strong>
+        {tr('本轮预估费用')}{' '}
+        <strong>
+          {bill.total.toFixed(8).replace(/0+$/, '').replace(/\.$/, '')} {tr('元')}
+        </strong>
       </h3>
       <p>
-        按「{bill.peak ? '高峰' : '空闲'}时段」Flash 价格估算
-        {!m.sentAt ? '（无请求时间，采用空闲价）' : ''}
+        {tr('按「')}
+        {bill.peak ? tr('高峰') : tr('空闲')}
+        {tr('时段」Flash 价格估算')}
+        {!m.sentAt ? tr('（无请求时间，采用空闲价）') : ''}
       </p>
       <div>
         {bill.rows.map(([name, n, p, call]) => (
-          <section key={name}>
-            <b>{name}</b>
+          <section key={tr(name)}>
+            <b>{tr(name)}</b>
             <div>
-              单价{' '}
+              {tr('单价')}{' '}
               <span>
-                {p} 元 / {call ? '次' : '百万 tokens'}
+                {p} {tr('元 /')} {call ? tr('次') : tr('百万 tokens')}
               </span>
             </div>
             <div>
-              用量{' '}
+              {tr('用量')}{' '}
               <span>
-                {n} {call ? '次' : 'tokens'}
+                {n} {call ? tr('次') : 'tokens'}
               </span>
             </div>
             <div>
-              金额{' '}
+              {tr('金额')}{' '}
               <span>
-                {((n * p) / (call ? 1 : 1e6)).toFixed(8).replace(/0+$/, '').replace(/\.$/, '')} 元
+                {((n * p) / (call ? 1 : 1e6)).toFixed(8).replace(/0+$/, '').replace(/\.$/, '')}{' '}
+                {tr('元')}
               </span>
             </div>
           </section>
         ))}
       </div>
-      <p>截至本轮，上下文已用约 {bill.percent}%</p>
-      <small>估算按北京时间工作日计算，未扣除节假日优惠或赠送余额。以官方账单为准。</small>
+      <p>
+        {tr('截至本轮，上下文已用约')} {bill.percent}%
+      </p>
+      <small>{tr('估算按北京时间工作日计算，未扣除节假日优惠或赠送余额。以官方账单为准。')}</small>
     </div>
   )
 }
@@ -100,12 +109,12 @@ export function Cropper({ src, close, save }) {
     save(c.toDataURL('image/jpeg', 0.93))
   }
   return (
-    <section className="cropper" role="dialog" aria-label="图片预览">
-      <button aria-label="关闭预览" onClick={close}>
+    <section className="cropper" role="dialog" aria-label={tr('图片预览')}>
+      <button aria-label={tr('关闭预览')} onClick={close}>
         <X />
       </button>
       <div>
-        <img ref={ref} src={src} alt="待发送图片" draggable="false" />
+        <img ref={ref} src={src} alt={tr('待发送图片')} draggable="false" />
         {crop && (
           <div
             className="cropZone"
@@ -132,16 +141,16 @@ export function Cropper({ src, close, save }) {
       <footer>
         {crop ? (
           <>
-            <button onClick={() => rect([0, 0, 1, 1])}>重置</button>
+            <button onClick={() => rect([0, 0, 1, 1])}>{tr('重置')}</button>
             <button onClick={done}>
               <Check />
-              完成裁剪
+              {tr('完成裁剪')}
             </button>
           </>
         ) : (
           <button onClick={() => set(true)}>
             <Crop />
-            裁剪
+            {tr('裁剪')}
           </button>
         )}
       </footer>

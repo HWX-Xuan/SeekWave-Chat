@@ -10,6 +10,109 @@
   object-fit: cover;
   margin: 0;
 }
+.matrixLab {
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 14px;
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.matrixLab > header,
+.matrixLab > div {
+  height: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0;
+  font-size: 0.9rem;
+}
+.matrixLab > header button {
+  color: var(--blue);
+}
+.matrixLab > svg {
+  width: 100%;
+  margin: 12px 0;
+  display: block;
+  touch-action: none;
+}
+.matrixLab small,
+.extraCard summary {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.matrixLab > section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 12px;
+}
+.matrixLab label {
+  display: grid;
+  grid-template-columns: 12px 1fr 26px;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+}
+.matrixLab input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #578bff;
+}
+.matrixLab label:nth-child(even) input {
+  accent-color: #23be9b;
+}
+.extraCard summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  margin: 8px 0;
+}
+.languageShortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--muted);
+}
+:lang(en) .welcome h1 {
+  max-width: 92%;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 1.24rem;
+}
+:lang(en) .options .chip {
+  font-size: 0.83rem;
+  padding: 0 8px;
+}
+:lang(en) .row {
+  font-size: 0.9rem;
+  gap: 9px;
+}
+:lang(en) .row > span {
+  white-space: normal;
+  line-height: 1.3;
+}
+:lang(en) .bill h3 {
+  flex-wrap: wrap;
+}
+:lang(en) .bill strong {
+  font-size: 1rem;
+}
+:lang(en) .tools button {
+  font-size: 12px;
+  line-height: 1.25;
+}
+:lang(en) .matrixLab > header {
+  font-size: 0.86rem;
+}
+:lang(en) .usage {
+  overflow-wrap: anywhere;
+}
+:lang(en) .welcomeBtns {
+  font-size: 0.78rem;
+  gap: 6px;
+}
 .toast {
   background: var(--surface);
   color: var(--fg);

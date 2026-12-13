@@ -39,6 +39,10 @@ test('partial nested component and multiple images', () => {
   )
 })
 test('natural cards consider intent, avoid repeated interruptions and respect opt-outs', () => {
+  const study = [{ role: 'user', content: '复习线性代数' }]
+  assert.equal(request(study, 0, 'natural', 'auto').tools, undefined)
+  assert.match(instruction('复习线性代数', 'natural'), /matrix2/)
+  assert.ok(request([{ role: 'user', content: '搜索线性代数资料' }], 0, 'natural', 'auto').tools)
   const last = [{ role: 'assistant', content: '```dsh-ui\n{"items":[]}\n```' }]
   for (const t of ['复习线性代数', '教我怎么用矩阵', '帮我练习导数'])
     assert.match(instruction(t, 'natural'), /学习任务/)
@@ -76,6 +80,15 @@ test('effort and search switches map to documented API modes', () => {
   assert.equal(request(text, 0, 'natural', 'off').tools, undefined)
   assert.equal(request(text, 0.75, 'natural', 'auto').tools[0].type, 'deepseek_web_search')
   assert.equal(request(text, 1, 'natural', 'web').reasoning_effort, 'max')
+})
+test('English learning requests use local interaction and preserve the language of the question', () => {
+  const text = [{ role: 'user', content: 'Help me review linear algebra' }]
+  const reply = request(text, 0, 'natural', 'auto', 'en')
+  assert.equal(reply.tools, undefined)
+  assert.equal(reply.messages.at(-1).content, text[0].content)
+  assert.match(reply.messages[0].content, /matrix2/)
+  assert.match(reply.messages[0].content, /Use English when ambiguous/)
+  assert.doesNotMatch(instruction('Review linear algebra, text only', 'natural'), /matrix2/)
 })
 test('ordinary queries avoid the interactive catalog', () => {
   assert.ok(instruction('你好', 'natural').length < 120)

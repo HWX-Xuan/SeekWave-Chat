@@ -91,7 +91,15 @@ export function instruction(text, frequency, prior = []) {
     ? '最近已展示交互。若只是解答、追问或同一例子的延续，只用文字。只有新任务确实需要不同操作时才再用。'
     : ''
   let goal, tools
-  if (learn) {
+  if (
+    (learn || /行列式|determinant/i.test(s)) &&
+    /矩阵|行列式|线性代数|向量|linear algebra|matrix|determinant/i.test(s)
+  ) {
+    goal =
+      '本轮是学习任务。若是一般复习，先用一两句说明矩阵把单位正方形变成平行四边形，紧接着使用下面唯一的矩阵实验，之后简述知识脉络。若用户指定其他题型则以题意为准。不要再插入小测或追问。'
+    tools =
+      '二阶矩阵组件可拖动列向量或调四个滑杆，实时显示行列式和面积。values 是按行排列的 a,b,c,d，各自限 -4 到 4。初始值可调。禁止用函数图冒充向量或输出占位图。\n{"items":[{"type":"matrix2","values":[2,1,0,2]}]}'
+  } else if (learn) {
     goal =
       '本轮是学习任务。针对具体知识点，优先给一个可立即试验的小例子，例如用滑杆验证向量变换。无合适实验时才用一道有解析的自测。只问定义、材料整理或复习时间安排时不要强加小测。'
     tools = samples('quiz', 'plot') + '\n' + guide.split('\n').find((l) => l.startsWith('多张图'))
@@ -115,7 +123,7 @@ export function instruction(text, frequency, prior = []) {
   }
   return [policy, goal, cooldown, tools].filter(Boolean).join('\n')
 }
-export function request(messages, thinking, interactive, search = 'off') {
+export function request(messages, thinking, interactive, search = 'off', language = 'zh') {
   const out = []
   let length = 0,
     images = 0
@@ -132,18 +140,34 @@ export function request(messages, thinking, interactive, search = 'off') {
       content: photos.length
         ? [
             ...photos.map((url) => ({ type: 'image_url', image_url: { url } })),
-            { type: 'text', text: content || '说明这张图' },
+            {
+              type: 'text',
+              text: content || (language === 'en' ? 'Describe the attached images' : '说明这些图片'),
+            },
           ]
         : content,
     })
   }
   while (out[0]?.role === 'assistant') out.shift()
+  const question = messages.at(-1)?.content || ''
+  if (
+    search === 'auto' &&
+    (learning.test(question) ||
+      /线性代数|行列式|矩阵|数学公式|向量|linear algebra|matrix|determinant/i.test(question)) &&
+    !/https?:|搜索|联网|帮我查|时事|天气|最新|实时|今日|今年|资料|文献|来源|真题|网站|链接|新闻|search|today|latest|reference|source/i.test(
+      question,
+    )
+  )
+    search = 'off'
   let prompt = instruction(messages.at(-1)?.content || '', interactive, messages.slice(0, -1))
   if (search !== 'off')
     prompt +=
       '\n本轮可通过 DeepSeek 联网查找资料。今天是' +
       new Date().toLocaleDateString('sv-SE') +
       '。结合上文还原用户实际要查的主题，忽略以前关于无法联网的说法。时效问题务必检索并核对日期，不要搜索用户催促的话。天气缺地点且前文也没有时只追问城市，不猜测定位。检索失败或过期须明确指出。'
+  if (language === 'en')
+    prompt +=
+      '\nAnswer in the language of the latest user request. Use English when ambiguous. Localize all visible labels, not JSON keys or mathematical names.'
   if (prompt) out.unshift({ role: 'system', content: prompt })
   const effort = effortFor(thinking)
   const body = {
